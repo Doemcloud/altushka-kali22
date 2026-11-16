@@ -1,0 +1,108 @@
+name: iso
+
+# Сборка ISO и проверка загрузки в QEMU. Только ручной запуск: сборка идёт 1–2 часа.
+on:
+  workflow_dispatch:
+    inputs:
+      toolset:
+        description: "Набор инструментов: test — без kali-linux-default (быстрее), full — полный"
+        type: choice
+        options: [test, full]
+        default: test
+      upload_iso:
+        description: "Сохранить ISO как артефакт (несколько ГБ из квоты хранилища)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache /usr/local/share/boost
+          sudo docker image prune -af
+          df -h /
+
+      - name: Use the reduced toolset
+        if: inputs.toolset == 'test'
+        run: sed -i '/^kali-linux-default$/d' config/variant-altushka/package-lists/kali.list.chroot
+
+      - name: Build ISO in a Kali container
+        run: |
+          set -o pipefail
+          sudo docker run --rm --privileged -v "$PWD:/src" -w /src kalilinux/kali-rolling bash -c '
+            set -e
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y git live-build cdebootstrap debootstrap \
+              simple-cdd curl sudo kali-archive-keyring ca-certificates
+            ./build.sh
+          ' 2>&1 | tee build.log | tail -n 400
+          ls -la work/live-build-config/images/
+          df -h /
+
+      - name: Check the built system
+        run: |
+          set -e
+          ISO=$(ls work/live-build-config/images/*.iso | head -n 1)
+          echo "ISO=$ISO" >> "$GITHUB_ENV"
+          ls -la "$ISO"
+          sudo mkdir -p /mnt/iso /mnt/rootfs
+          sudo mount -o loop,ro "$ISO" /mnt/iso
+          find /mnt/iso -maxdepth 2 | head -n 60
+          sudo mount -o loop,ro /mnt/iso/live/filesystem.squashfs /mnt/rootfs
+          python3 -m pip install --user pyyaml
+          sudo env "PATH=$PATH" "PYTHONPATH=$(python3 -m site --user-site)" python3 tools/check_image.py /mnt/rootfs | tee check.log
+          sudo chroot /mnt/rootfs /usr/bin/altushka version | tee -a check.log
+          sudo chroot /mnt/rootfs /usr/bin/altushka profile list | tee -a check.log
+
+      - name: Boot the ISO in QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 socat imagemagick
+          mkdir -p shots
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -m 3072 -smp 2 -cdrom "$ISO" -boot d \
+            -display none -vga std -serial file:serial.log \
+            -monitor unix:/tmp/mon.sock,server,nowait -daemonize
+          mon() { echo "$1" | sudo socat - UNIX-CONNECT:/tmp/mon.sock > /dev/null; sleep 1; }
+          shot() { mon "screendump /tmp/$1.ppm"; sudo convert "/tmp/$1.ppm" "shots/$1.png"; }
+          sleep 4;   shot 01-boot-menu
+          mon "sendkey ret"
+          sleep 25;  shot 02-booting
+          sleep 60;  shot 03-after-90s
+          sleep 90;  shot 04-after-3min
+          sleep 120; shot 05-after-5min
+          mon "sendkey esc"
+          sleep 3;   shot 06-desktop
+          mon "sendkey ctrl-alt-t"
+          sleep 15
+          for key in a l t u s h k a spc d o c t o r ret; do mon "sendkey $key"; done
+          sleep 8;   shot 07-doctor
+          mon "quit"
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-check
+          path: |
+            shots/
+            build.log
+            check.log
+            serial.log
+          retention-days: 7
+
+      - name: Upload ISO
+        if: inputs.upload_iso
+        uses: actions/upload-artifact@v4
+        with:
+          name: altushka-kali-iso
+          path: ${{ env.ISO }}
+          retention-days: 3
+          compression-level: 0
