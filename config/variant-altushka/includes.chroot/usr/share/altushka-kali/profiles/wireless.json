@@ -1,0 +1,7 @@
+{
+    "title": "Беспроводные сети",
+    "description": "Wi-Fi, Bluetooth, RFID, SDR",
+    "packages": [
+        "kali-tools-wireless"
+    ]
+}

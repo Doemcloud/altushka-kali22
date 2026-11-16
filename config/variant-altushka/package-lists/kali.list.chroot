@@ -1,0 +1,24 @@
+# Altushka-kali: база Kali + KDE Plasma + стандартный полный набор инструментов
+kali-linux-core
+kali-desktop-live
+kali-desktop-kde
+kali-linux-default
+
+# Нужны для оформления
+plymouth
+fastfetch
+
+# Установщик на диск (Calamares) и загрузчик для BIOS и UEFI
+calamares
+qml-module-qtquick2
+cryptsetup
+cryptsetup-initramfs
+grub-pc-bin
+grub-efi-amd64-bin
+grub2-common
+efibootmgr
+
+# Защита по умолчанию
+ufw
+apparmor
+apparmor-utils

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install Altushka-kali
+Name[ru]=Установить Altushka-kali
+Comment[ru]=Установка системы на диск с шифрованием
+Exec=altushka install
+Icon=altushka-kali
+Terminal=false
+Categories=System;

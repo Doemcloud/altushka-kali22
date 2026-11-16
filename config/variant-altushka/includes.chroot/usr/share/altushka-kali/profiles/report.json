@@ -1,0 +1,7 @@
+{
+    "title": "Отчётность",
+    "description": "документирование и отчёты по проектам",
+    "packages": [
+        "kali-tools-reporting"
+    ]
+}

@@ -1,0 +1,50 @@
+#!/bin/bash
+# Применяет оформление Altushka-kali при первом входе пользователя в Plasma.
+# Запускается из /etc/xdg/autostart; после успеха ставит маркер и больше не работает.
+set -u
+
+WALLPAPER=${ALTUSHKA_WALLPAPER:-/usr/share/wallpapers/Altushka/contents/images/1920x1080.png}
+MARKER=${XDG_CONFIG_HOME:-$HOME/.config}/altushka-kali/applied
+RETRIES=${ALTUSHKA_RETRIES:-30}
+DELAY=${ALTUSHKA_DELAY:-2}
+
+# kwriteconfig6 (Plasma 6) или kwriteconfig5 (Plasma 5).
+kwrite() {
+    local tool
+    for tool in kwriteconfig6 kwriteconfig5; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            "$tool" "$@"
+            return
+        fi
+    done
+    return 1
+}
+
+# Обои требуют запущенного plasmashell, поэтому их ошибка = «повторить позже».
+# Цвета и профиль Konsole от plasmashell не зависят: их сбой только логируем.
+apply_theme() {
+    plasma-apply-wallpaperimage "$WALLPAPER" >/dev/null 2>&1 || return 1
+    plasma-apply-colorscheme Altushka >/dev/null 2>&1 ||
+        echo "altushka-firstrun: цветовая схема не применена" >&2
+    kwrite --file konsolerc --group "Desktop Entry" --key DefaultProfile Altushka.profile ||
+        echo "altushka-firstrun: профиль Konsole не назначен" >&2
+    return 0
+}
+
+main() {
+    [[ -e $MARKER ]] && return 0
+    local attempt
+    for ((attempt = 1; attempt <= RETRIES; attempt++)); do
+        if apply_theme; then
+            mkdir -p "$(dirname "$MARKER")" && touch "$MARKER"
+            return 0
+        fi
+        sleep "$DELAY"
+    done
+    echo "altushka-firstrun: не удалось применить тему за $RETRIES попыток" >&2
+    return 1
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    main "$@"
+fi

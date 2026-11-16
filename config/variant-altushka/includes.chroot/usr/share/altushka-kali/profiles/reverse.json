@@ -1,0 +1,8 @@
+{
+    "title": "Реверс-инжиниринг",
+    "description": "дизассемблеры, отладчики, фаззинг",
+    "packages": [
+        "kali-tools-reverse-engineering",
+        "kali-tools-fuzzing"
+    ]
+}

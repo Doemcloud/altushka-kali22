@@ -1,0 +1,37 @@
+---
+componentName: altushka
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,600px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+  productName: Altushka-kali
+  shortProductName: Altushka
+  version: "0.1"
+  shortVersion: "0.1"
+  versionedName: Altushka-kali 0.1
+  shortVersionedName: Altushka 0.1
+  bootloaderEntryName: Altushka-kali
+  productUrl: https://www.kali.org/
+  supportUrl: https://www.kali.org/docs/
+  knownIssuesUrl: https://www.kali.org/docs/
+  releaseNotesUrl: https://www.kali.org/releases/
+
+images:
+  productLogo: "logo.png"
+  productIcon: "logo.png"
+  productWelcome: "welcome.png"
+
+style:
+  SidebarBackground: "#140a1f"
+  SidebarText: "#ecdff5"
+  SidebarTextCurrent: "#ffffff"
+  SidebarBackgroundCurrent: "#ff4fa3"
+
+slideshow: "show.qml"
+slideshowAPI: 2

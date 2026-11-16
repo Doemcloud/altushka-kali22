@@ -1,0 +1,5 @@
+#!/bin/sh
+# Хук live-build: выполняется внутри chroot будущей системы.
+set -e
+/usr/lib/altushka-kali/branding.sh
+/usr/lib/altushka-kali/hardening.sh

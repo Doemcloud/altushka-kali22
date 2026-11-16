@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Логотип = круглый кадр с портретом из обоев, чтобы персонаж был один на все ассеты. -->
+  <defs>
+    <clipPath id="round"><circle cx="256" cy="256" r="246"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <svg width="512" height="512" viewBox="1180 220 600 600">
+      <image width="1920" height="1080" xlink:href="wallpaper.svg"/>
+    </svg>
+  </g>
+  <circle cx="256" cy="256" r="246" fill="none" stroke="#ff4fa3" stroke-width="10"/>
+</svg>

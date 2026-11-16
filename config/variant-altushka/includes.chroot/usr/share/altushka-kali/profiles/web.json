@@ -1,0 +1,8 @@
+{
+    "title": "Веб-безопасность",
+    "description": "тестирование веб-приложений и баз данных",
+    "packages": [
+        "kali-tools-web",
+        "kali-tools-database"
+    ]
+}

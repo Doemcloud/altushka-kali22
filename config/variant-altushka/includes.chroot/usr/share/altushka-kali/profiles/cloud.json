@@ -1,0 +1,10 @@
+{
+    "title": "Облака",
+    "description": "аудит AWS, Azure, GCP и контейнеров",
+    "packages": [
+        "pacu",
+        "cloud-enum",
+        "cloudbrute",
+        "trivy"
+    ]
+}

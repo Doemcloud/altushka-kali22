@@ -1,0 +1,89 @@
+# Altushka-kali
+
+Дистрибутив для инженеров по кибербезопасности на базе Kali Linux: KDE Plasma, репозитории и
+инструменты Kali, свой установщик на диск с шифрованием, защита по умолчанию и команда `altushka`
+для профилей инструментов и диагностики.
+
+## Возможности
+
+| Что | Как |
+|---|---|
+| Установка на диск | Calamares с брендингом Altushka-kali; шифрование LUKS отмечено по умолчанию. Запуск: значок «Установить Altushka-kali», окно приветствия или `altushka install` |
+| Профили инструментов | `altushka profile list / show / install / remove`: pentest, web, wireless, reverse, dfir, blue, cloud, report (метапакеты `kali-tools-*`) |
+| Защита по умолчанию | ufw (входящие закрыты), sysctl-hardening, AppArmor, автоблокировка экрана через 10 минут, случайный MAC при сканировании Wi-Fi, запрет root по SSH, отключены dccp/rds/tipc/FireWire |
+| Порт под листенер | `sudo altushka port open 4444` / `sudo altushka port close 4444` |
+| Диагностика | `altushka doctor` проверяет файрвол, параметры ядра, AppArmor, шифрование диска, SSH, репозиторий |
+| Обновление | `sudo altushka update` (apt full-upgrade из kali-rolling) |
+
+Версия дистрибутива хранится в `/etc/altushka-release` и в `branding.desc` установщика (тест следит, что они совпадают).
+
+## Что меняется
+
+| Где | Что |
+|---|---|
+| Рабочий стол | обои Altushka с маскотом (1080p / 1440p / 4K), цветовая схема KDE `Altushka` |
+| Konsole | профиль и цвета `Altushka` по умолчанию |
+| Экран входа SDDM | фон с персонажем |
+| Загрузка | тема Plymouth с логотипом, полосой прогресса и вводом пароля LUKS |
+| GRUB | фон меню установленной системы и заставка меню live-образа |
+| Система | `PRETTY_NAME="Altushka-kali (Kali GNU/Linux Rolling)"`, иконка в «О системе», `fastfetch` с ASCII-логотипом |
+
+Совместимость с Kali сохранена: `ID=kali`, репозитории и пакеты — штатные.
+
+## Сборка ISO
+
+Нужна машина на Kali (или Debian testing), ~50 ГБ свободного места и интернет.
+
+```bash
+sudo apt install git live-build cdebootstrap
+./build.sh                 # или ./build.sh --arch amd64
+```
+
+Скрипт клонирует официальный `live-build-config`, добавляет вариант `altushka`,
+подменяет заставку загрузчика и запускает сборку. ISO появится в
+`work/live-build-config/images/`.
+
+Нужен инструментарий побольше — замените в `config/variant-altushka/package-lists/kali.list.chroot`
+`kali-linux-default` на `kali-linux-large` или `kali-linux-everything`.
+
+## Структура
+
+```
+assets/src/            исходники оформления (SVG) и портрет маскота mascot.png
+assets/build/          заставка загрузчика
+config/variant-altushka/
+  package-lists/       пакеты образа
+  hooks/live/          хук брендинга и защиты внутри chroot
+  includes.chroot/     файлы, которые попадут в систему
+    etc/calamares/               установщик: последовательность, модули, брендинг
+    usr/lib/altushka-kali/       команда altushka (Python) и скрипты хука
+    usr/share/altushka-kali/profiles/   профили инструментов (JSON)
+tools/render_assets.py SVG -> PNG (rsvg-convert + Pillow)
+tests/                 pytest
+```
+
+После правки SVG: `python3 tools/render_assets.py`. Тесты: `python3 -m pytest tests`.
+
+## Как применяется тема
+
+* Системные части (SDDM, Plymouth, GRUB, os-release) ставятся при сборке хуком
+  `0900-altushka-branding.hook.chroot` → `/usr/lib/altushka-kali/branding.sh`.
+* Пользовательские (обои, цвета, профиль Konsole) — при первом входе в Plasma скриптом
+  `/usr/bin/altushka-firstrun` из автозапуска; после успеха он ставит маркер
+  `~/.config/altushka-kali/applied` и больше не запускается. Удалите маркер, чтобы применить тему заново.
+
+Обновление `base-files` может вернуть стандартное имя системы в `/usr/lib/os-release` —
+это косметика, на работу не влияет.
+
+## Маскот
+
+Портрет — `assets/src/mascot.png` (квадрат). Чтобы сменить маскота, замените файл
+и запустите `python3 tools/render_assets.py`: обои, логотип, экран загрузки и заставка обновятся сами.
+
+## Что ещё не проверено
+
+Проект собран и протестирован без реальной сборки ISO. Перед использованием проверьте в виртуальной машине:
+
+* установку Calamares в BIOS и UEFI, с шифрованием и без (Secure Boot должен быть выключен);
+* что имена пакетов профиля `cloud` есть в kali-rolling (отсутствующие `altushka profile install` пропустит);
+* снятие галочки шифрования: в части версий Calamares с `preCheckEncryption` её нельзя снять без ручной разметки.

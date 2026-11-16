@@ -1,0 +1,9 @@
+{
+    "title": "Форензика и реагирование",
+    "description": "сбор и анализ улик, восстановление",
+    "packages": [
+        "kali-tools-forensics",
+        "kali-tools-respond",
+        "kali-tools-recover"
+    ]
+}

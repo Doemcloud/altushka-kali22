@@ -1,0 +1,9 @@
+{
+    "title": "Blue team / SOC",
+    "description": "инвентаризация, защита, обнаружение атак",
+    "packages": [
+        "kali-tools-identify",
+        "kali-tools-protect",
+        "kali-tools-detect"
+    ]
+}

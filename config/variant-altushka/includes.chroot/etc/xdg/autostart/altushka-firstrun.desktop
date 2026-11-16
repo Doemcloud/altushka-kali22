@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Altushka-kali first run
+Comment=Applies the Altushka theme on the first Plasma login
+Exec=/usr/bin/altushka-firstrun
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2

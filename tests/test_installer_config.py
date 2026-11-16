@@ -1,0 +1,126 @@
+"""Статические проверки конфигурации Calamares, профилей и защитных настроек."""
+import configparser
+import json
+import re
+import sys
+
+import yaml
+from PIL import Image
+
+from conftest import CHROOT, OVERLAY
+
+sys.path.insert(0, str(CHROOT / "usr/lib/altushka-kali"))
+from altushka import doctor  # noqa: E402
+
+CALAMARES = CHROOT / "etc/calamares"
+
+
+def load(path):
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def packages():
+    lines = (OVERLAY / "package-lists/kali.list.chroot").read_text().splitlines()
+    return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
+
+
+def test_all_calamares_configs_are_valid_yaml():
+    files = [CALAMARES / "settings.conf", *CALAMARES.glob("modules/*.conf"), *CALAMARES.glob("branding/*/branding.desc")]
+    assert len(files) >= 12
+    for file in files:
+        assert isinstance(load(file), dict), file.name
+
+
+def test_sequence_order_and_module_configs():
+    settings = load(CALAMARES / "settings.conf")
+    phases = [list(step.values())[0] for step in settings["sequence"]]
+    show, execute, last = phases
+    assert show[0] == "welcome" and "partition" in show and last == ["finished"]
+    order = ["partition", "mount", "unpackfs", "fstab", "users", "luksbootkeyfile",
+             "packages", "initramfscfg", "initramfs", "grubcfg", "bootloader", "umount"]
+    assert [m for m in execute if m in order] == order
+    used = set(show) | set(execute) | set(last)
+    for conf in CALAMARES.glob("modules/*.conf"):
+        assert conf.stem in used, f"{conf.name}: модуль не используется в sequence"
+
+
+def test_branding_component_complete():
+    settings = load(CALAMARES / "settings.conf")
+    brand_dir = CALAMARES / "branding" / settings["branding"]
+    desc = load(brand_dir / "branding.desc")
+    assert desc["componentName"] == brand_dir.name
+    for image in desc["images"].values():
+        with Image.open(brand_dir / image) as img:
+            assert img.width >= 256
+    qml = (brand_dir / desc["slideshow"]).read_text()
+    for source in re.findall(r'source:\s*"([^"]+)"', qml):
+        assert (brand_dir / source).is_file()
+    assert desc["strings"]["version"] == (CHROOT / "etc/altushka-release").read_text().strip()
+
+
+def test_disk_encryption_is_default_and_grub_compatible():
+    partition = load(CALAMARES / "modules/partition.conf")
+    assert partition["enableLuksAutomatedPartitioning"] is True
+    assert partition["preCheckEncryption"] is True
+    assert partition["luksGeneration"] == "luks1"
+    assert load(CALAMARES / "modules/grubcfg.conf")["defaults"]["GRUB_ENABLE_CRYPTODISK"] is True
+    assert "keyscript=/bin/cat" in load(CALAMARES / "modules/fstab.conf")["crypttabOptions"]
+
+
+def test_installer_removes_itself_and_live_packages_but_keeps_kali_repo():
+    removed = load(CALAMARES / "modules/packages.conf")["operations"][0]["remove"]
+    assert {"calamares", "live-boot", "live-config"} <= set(removed)
+    # Скрипты calamares-settings-debian переписали бы sources.list на репозитории Debian.
+    assert "calamares-settings-debian" not in packages()
+
+
+def test_installer_dependencies_in_package_list():
+    assert {"calamares", "cryptsetup-initramfs", "grub-pc-bin", "grub-efi-amd64-bin",
+            "efibootmgr", "ufw", "apparmor"} <= packages()
+
+
+def test_new_user_gets_zsh_sudo_and_strong_password():
+    users = load(CALAMARES / "modules/users.conf")
+    assert users["user"]["shell"] == "/usr/bin/zsh"
+    assert users["sudoersGroup"] == "sudo" and "sudo" in users["defaultGroups"]
+    assert users["setRootPassword"] is False and users["allowWeakPasswords"] is False
+    assert users["passwordRequirements"]["minLength"] >= 8
+
+
+def test_profiles_are_well_formed():
+    files = sorted((CHROOT / "usr/share/altushka-kali/profiles").glob("*.json"))
+    assert {"pentest", "dfir", "blue"} <= {f.stem for f in files}
+    for file in files:
+        data = json.loads(file.read_text(encoding="utf-8"))
+        assert set(data) == {"title", "description", "packages"}
+        assert data["packages"] and all(re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", p) for p in data["packages"])
+        assert re.fullmatch(r"[a-z]+", file.stem)  # имя профиля = тег в kdialog, без пробелов
+
+
+def test_sysctl_hardening_file():
+    values = doctor.parse_sysctl((CHROOT / doctor.SYSCTL_FILE.lstrip("/")).read_text())
+    assert values["kernel.kptr_restrict"] == "2"
+    assert values["net.ipv4.conf.all.accept_redirects"] == "0"
+    assert "net.ipv4.ip_forward" not in values  # не мешаем MITM-стендам и VPN
+    assert all(re.fullmatch(r"\d+", v) for v in values.values())
+
+
+def test_desktop_entries_and_lock_settings():
+    def entry(path):
+        cp = configparser.ConfigParser(interpolation=None)
+        cp.optionxform = str
+        cp.read(CHROOT / path, encoding="utf-8")
+        return cp
+    assert entry("usr/share/applications/altushka-install.desktop")["Desktop Entry"]["Exec"] == "altushka install"
+    welcome = entry("etc/xdg/autostart/altushka-welcome.desktop")["Desktop Entry"]["Exec"].split()
+    assert (CHROOT / welcome[0].lstrip("/")).is_file() and welcome[1:] == ["welcome", "--once"]
+    assert entry("etc/xdg/kscreenlockerrc")["Daemon"]["Autolock"] == "true"
+
+
+def test_hook_runs_branding_and_hardening():
+    hook = (OVERLAY / "hooks/live/0900-altushka-branding.hook.chroot").read_text()
+    targets = re.findall(r"^(/usr/\S+)$", hook, re.M)
+    assert len(targets) == 2
+    for target in targets:
+        file = CHROOT / target.lstrip("/")
+        assert file.is_file() and file.stat().st_mode & 0o111

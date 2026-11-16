@@ -1,0 +1,64 @@
+# Altushka-kali — экран загрузки Plymouth (модуль script)
+
+Window.SetBackgroundTopColor(0.04, 0.02, 0.08);
+Window.SetBackgroundBottomColor(0.16, 0.04, 0.24);
+
+center_x = Window.GetX() + Window.GetWidth() / 2;
+center_y = Window.GetY() + Window.GetHeight() / 2;
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(center_x - logo.image.GetWidth() / 2);
+logo.sprite.SetY(center_y - logo.image.GetHeight() / 2 - 40);
+
+bar.original = Image("bar.png");
+bar.y = center_y + logo.image.GetHeight() / 2;
+bar.sprite = Sprite();
+bar.sprite.SetX(center_x - bar.original.GetWidth() / 2);
+bar.sprite.SetY(bar.y);
+
+fun progress_callback(duration, progress) {
+    width = Math.Int(bar.original.GetWidth() * progress);
+    if (width < 1) width = 1;
+    bar.sprite.SetImage(bar.original.Scale(width, bar.original.GetHeight()));
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+# Запрос пароля (шифрованный диск): без него ввод пароля LUKS не показался бы.
+prompt.sprite = Sprite();
+bullets.sprite = Sprite();
+
+fun display_password_callback(text, count) {
+    prompt.image = Image.Text(text, 0.93, 0.87, 0.96);
+    prompt.sprite.SetImage(prompt.image);
+    prompt.sprite.SetX(center_x - prompt.image.GetWidth() / 2);
+    prompt.sprite.SetY(bar.y + 30);
+    stars = "";
+    i = 0;
+    while (i < count) {
+        stars = stars + "*";
+        i++;
+    }
+    bullets.image = Image.Text(stars, 1.0, 0.31, 0.64);
+    bullets.sprite.SetImage(bullets.image);
+    bullets.sprite.SetX(center_x - bullets.image.GetWidth() / 2);
+    bullets.sprite.SetY(bar.y + 60);
+    prompt.sprite.SetOpacity(1);
+    bullets.sprite.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    prompt.sprite.SetOpacity(0);
+    bullets.sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+message.sprite = Sprite();
+fun message_callback(text) {
+    message.image = Image.Text(text, 0.6, 0.53, 0.68);
+    message.sprite.SetImage(message.image);
+    message.sprite.SetX(center_x - message.image.GetWidth() / 2);
+    message.sprite.SetY(Window.GetY() + Window.GetHeight() - 60);
+}
+Plymouth.SetMessageFunction(message_callback);
