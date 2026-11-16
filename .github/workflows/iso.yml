@@ -42,7 +42,7 @@ jobs:
             apt-get update
             DEBIAN_FRONTEND=noninteractive apt-get install -y git live-build cdebootstrap debootstrap \
               simple-cdd curl sudo kali-archive-keyring ca-certificates
-            ./build.sh
+            ./build.sh || { work/live-build-config/build.sh --help; exit 1; }
           ' 2>&1 | tee build.log | tail -n 400
           ls -la work/live-build-config/images/
           df -h /

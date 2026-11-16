@@ -100,7 +100,7 @@ main() {
 
     log "запускаю сборку варианта $VARIANT (долго; build.sh Kali попросит sudo)"
     cd "$workdir"
-    ./build.sh --variant "$VARIANT" --verbose "${args[@]}"
+    ./build.sh --variant "$VARIANT" "${args[@]}"
     log "готово, ISO лежит в $workdir/images/"
 }
 

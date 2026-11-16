@@ -105,7 +105,7 @@ def test_main_runs_upstream_build_with_variant(tmp_path, upstream_repo, stubs):
         env={"PATH": stubs.path, "HOME": str(tmp_path), "UPSTREAM_URL": str(upstream_repo)},
     )
     assert r.returncode == 0, r.stderr
-    assert (workdir / "args.txt").read_text().split() == ["--variant", "altushka", "--verbose", "--arch", "amd64"]
+    assert (workdir / "args.txt").read_text().split() == ["--variant", "altushka", "--arch", "amd64"]
     assert (workdir / "kali-config/variant-altushka").is_dir()
     splash = workdir / "kali-config/common/bootloaders/isolinux/splash.png"
     assert splash.read_bytes() == (REPO / "assets/build/splash.png").read_bytes()
