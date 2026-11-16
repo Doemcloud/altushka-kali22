@@ -55,10 +55,24 @@ set_plymouth_theme() {
     fi
 }
 
+# Вместо KDE Welcome Center при первом входе показывается `altushka welcome`.
+disable_kde_welcome() {
+    local file found=0
+    for file in "$ROOT"/etc/xdg/autostart/*plasma-welcome*.desktop; do
+        [[ -f $file ]] || continue
+        found=1
+        grep -qx 'Hidden=true' "$file" || echo 'Hidden=true' >>"$file"
+    done
+    if ((found == 0)); then
+        echo "W: автозапуск KDE Welcome Center не найден, отключать нечего" >&2
+    fi
+}
+
 main() {
     brand_os_release
     brand_sddm
     set_plymouth_theme
+    disable_kde_welcome
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then

@@ -81,3 +81,18 @@ def test_main_applies_everything(root, stubs):
     assert "Altushka-kali" in (root / "usr/lib/os-release").read_text()
     assert (root / "usr/share/sddm/themes/breeze/theme.conf.user").is_file()
     assert stubs.calls() == ["plymouth-set-default-theme altushka"]
+
+
+def test_disable_kde_welcome_hides_autostart_once(root):
+    entry = root / "etc/xdg/autostart/org.kde.plasma-welcome.desktop"
+    entry.parent.mkdir(parents=True)
+    entry.write_text("[Desktop Entry]\nExec=plasma-welcome\n")
+    for _ in range(2):
+        assert run_bash(BRANDING, "disable_kde_welcome", {"ROOT": str(root)}).returncode == 0
+    assert entry.read_text() == "[Desktop Entry]\nExec=plasma-welcome\nHidden=true\n"
+
+
+def test_disable_kde_welcome_warns_when_absent(root):
+    r = run_bash(BRANDING, "disable_kde_welcome", {"ROOT": str(root)})
+    assert r.returncode == 0
+    assert "не найден" in r.stderr

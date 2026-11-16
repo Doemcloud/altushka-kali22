@@ -7,6 +7,7 @@ kali-linux-default
 # Нужны для оформления
 plymouth
 fastfetch
+kdialog
 
 # Установщик на диск (Calamares) и загрузчик для BIOS и UEFI
 calamares

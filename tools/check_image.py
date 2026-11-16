@@ -12,7 +12,7 @@ import yaml
 
 REQUIRED_PACKAGES = (
     "kali-desktop-kde", "calamares", "cryptsetup-initramfs", "grub-pc-bin", "grub-efi-amd64-bin",
-    "efibootmgr", "ufw", "apparmor", "plymouth", "fastfetch",
+    "efibootmgr", "ufw", "apparmor", "plymouth", "fastfetch", "kdialog",
 )
 WALLPAPER = "/usr/share/wallpapers/Altushka/contents/images/1920x1080.png"
 
