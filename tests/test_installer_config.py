@@ -117,6 +117,8 @@ def test_desktop_entries_and_lock_settings():
     welcome = entry("etc/xdg/autostart/altushka-welcome.desktop")["Desktop Entry"]["Exec"].split()
     assert (CHROOT / welcome[0].lstrip("/")).is_file() and welcome[1:] == ["welcome", "--once"]
     assert entry("etc/xdg/kscreenlockerrc")["Daemon"]["Autolock"] == "true"
+    # Приветствие KDE выключено: вместо него показывается altushka welcome.
+    assert entry("etc/xdg/plasma-welcomerc")["General"]["ShouldShow"] == "false"
 
 
 def test_hook_runs_branding_and_hardening():

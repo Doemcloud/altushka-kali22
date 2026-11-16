@@ -67,7 +67,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 socat imagemagick
           mkdir -p shots
+          qemu-img create -f qcow2 /tmp/disk.qcow2 60G
           sudo qemu-system-x86_64 -enable-kvm -cpu host -m 3072 -smp 2 -cdrom "$ISO" -boot d \
+            -drive file=/tmp/disk.qcow2,format=qcow2,if=virtio \
             -display none -vga std -serial file:serial.log \
             -monitor unix:/tmp/mon.sock,server,nowait -daemonize
           mon() { echo "$1" | sudo socat - UNIX-CONNECT:/tmp/mon.sock > /dev/null; sleep 1; }
@@ -84,7 +86,10 @@ jobs:
           sleep 15
           for key in a l t u s h k a spc d o c t o r ret; do mon "sendkey $key"; done
           sleep 8;   shot 07-doctor
+          for key in a l t u s h k a spc i n s t a l l ret; do mon "sendkey $key"; done
+          sleep 30;  shot 08-installer
           mon "quit"
+          sudo chmod a+r serial.log
 
       # Артефакты скачиваются не отовсюду, поэтому уменьшенные снимки и сводка сборки идут ещё и в лог.
       - name: Print build summary and screenshots to the log
