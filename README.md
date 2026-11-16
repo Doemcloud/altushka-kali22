@@ -41,7 +41,7 @@ sudo apt install git live-build cdebootstrap
 
 Скрипт клонирует официальный `live-build-config`, добавляет вариант `altushka`,
 подменяет заставку загрузчика и запускает сборку. ISO появится в
-`work/live-build-config/images/`.
+`work/live-build-config/output/`.
 
 Нужен инструментарий побольше — замените в `config/variant-altushka/package-lists/kali.list.chroot`
 `kali-linux-default` на `kali-linux-large` или `kali-linux-everything`.

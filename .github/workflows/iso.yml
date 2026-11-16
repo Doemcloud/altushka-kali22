@@ -44,13 +44,13 @@ jobs:
               simple-cdd curl sudo kali-archive-keyring ca-certificates
             ./build.sh || { work/live-build-config/build.sh --help; exit 1; }
           ' 2>&1 | tee build.log | tail -n 400
-          ls -la work/live-build-config/images/
+          ls -la work/live-build-config/output/
           df -h /
 
       - name: Check the built system
         run: |
           set -e
-          ISO=$(ls work/live-build-config/images/*.iso | head -n 1)
+          ISO=$(ls work/live-build-config/output/*.iso | head -n 1)
           echo "ISO=$ISO" >> "$GITHUB_ENV"
           ls -la "$ISO"
           sudo mkdir -p /mnt/iso /mnt/rootfs
@@ -85,6 +85,19 @@ jobs:
           for key in a l t u s h k a spc d o c t o r ret; do mon "sendkey $key"; done
           sleep 8;   shot 07-doctor
           mon "quit"
+
+      # Артефакты скачиваются не отовсюду, поэтому уменьшенные снимки и сводка сборки идут ещё и в лог.
+      - name: Print build summary and screenshots to the log
+        if: always()
+        run: |
+          grep -nE "^(W|E): |altushka|Unknown option|No space left" build.log | grep -vE "Get:|Unpacking|Setting up|Selecting|Preparing" | tail -n 80 || true
+          for png in shots/*.png; do
+            [ -f "$png" ] || continue
+            sudo convert "$png" -resize 800x -quality 55 "/tmp/$(basename "$png" .png).jpg"
+            echo "===SHOT $(basename "$png" .png)"
+            base64 -w0 "/tmp/$(basename "$png" .png).jpg"; echo
+            echo "===END"
+          done
 
       - name: Upload screenshots and logs
         if: always()

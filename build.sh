@@ -24,7 +24,7 @@ usage() {
   -h, --help      эта справка
 
 Остальные параметры передаются в build.sh Kali (например --arch amd64).
-Нужны пакеты: git live-build cdebootstrap. Готовый ISO появится в DIR/images/.
+Нужны пакеты: git live-build cdebootstrap. Готовый ISO появится в DIR/output/.
 EOF
 }
 
@@ -101,7 +101,7 @@ main() {
     log "запускаю сборку варианта $VARIANT (долго; build.sh Kali попросит sudo)"
     cd "$workdir"
     ./build.sh --variant "$VARIANT" "${args[@]}"
-    log "готово, ISO лежит в $workdir/images/"
+    log "готово, ISO лежит в $workdir/output/"
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
