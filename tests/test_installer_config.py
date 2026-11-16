@@ -111,7 +111,9 @@ def test_desktop_entries_and_lock_settings():
         cp.optionxform = str
         cp.read(CHROOT / path, encoding="utf-8")
         return cp
-    assert entry("usr/share/applications/altushka-install.desktop")["Desktop Entry"]["Exec"] == "altushka install"
+    install = entry("usr/share/applications/altushka-install.desktop")["Desktop Entry"]
+    assert install["Exec"] == "altushka install"
+    assert install["TryExec"] == "calamares"  # значок исчезает, когда установщик удалён
     welcome = entry("etc/xdg/autostart/altushka-welcome.desktop")["Desktop Entry"]["Exec"].split()
     assert (CHROOT / welcome[0].lstrip("/")).is_file() and welcome[1:] == ["welcome", "--once"]
     assert entry("etc/xdg/kscreenlockerrc")["Daemon"]["Autolock"] == "true"

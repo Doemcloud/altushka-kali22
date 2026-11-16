@@ -62,7 +62,8 @@ tools/render_assets.py SVG -> PNG (rsvg-convert + Pillow)
 tests/                 pytest
 ```
 
-После правки SVG: `python3 tools/render_assets.py`. Тесты: `python3 -m pytest tests`.
+После правки SVG: `python3 tools/render_assets.py`. Тесты: `python3 -m pytest tests` (они же запускаются в GitHub Actions на каждый push).
+Новая версия: `python3 tools/set_version.py 0.2` и запись в `CHANGELOG.md`.
 
 ## Как применяется тема
 
@@ -82,8 +83,7 @@ tests/                 pytest
 
 ## Что ещё не проверено
 
-Проект собран и протестирован без реальной сборки ISO. Перед использованием проверьте в виртуальной машине:
+Проект собран и протестирован без реальной сборки ISO. Полный список проверки — в `docs/TESTING.md`; главное:
 
 * установку Calamares в BIOS и UEFI, с шифрованием и без (Secure Boot должен быть выключен);
-* что имена пакетов профиля `cloud` есть в kali-rolling (отсутствующие `altushka profile install` пропустит);
 * снятие галочки шифрования: в части версий Calamares с `preCheckEncryption` её нельзя снять без ручной разметки.
