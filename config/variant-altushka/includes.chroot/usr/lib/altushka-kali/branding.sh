@@ -56,15 +56,17 @@ set_plymouth_theme() {
 }
 
 # Вместо KDE Welcome Center при первом входе показывается `altushka welcome`.
+# В Plasma 6 его запускает модуль KDED, поэтому модуль отводится в сторону через dpkg-divert
+# (обновления пакета его не вернут); само приложение остаётся в меню.
 disable_kde_welcome() {
     local file found=0
-    for file in "$ROOT"/etc/xdg/autostart/*plasma-welcome*.desktop; do
+    for file in "$ROOT"/usr/lib/*/qt6/plugins/kf6/kded/*plasma-welcome*.so; do
         [[ -f $file ]] || continue
         found=1
-        grep -qx 'Hidden=true' "$file" || echo 'Hidden=true' >>"$file"
+        dpkg-divert --local --rename --divert "${file#"$ROOT"}.disabled" --add "${file#"$ROOT"}"
     done
     if ((found == 0)); then
-        echo "W: автозапуск KDE Welcome Center не найден, отключать нечего" >&2
+        echo "W: модуль KDED для KDE Welcome Center не найден, отключать нечего" >&2
     fi
 }
 
