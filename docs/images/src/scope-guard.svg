@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" font-family="DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="pink" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#a259ff"/></marker>
+    <marker id="green" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#5ff2a8"/></marker>
+    <marker id="red" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#ff5470"/></marker>
+  </defs>
+  <rect width="1200" height="640" fill="#140a1f"/>
+  <text x="600" y="48" text-anchor="middle" font-size="26" font-weight="bold" fill="#ecdff5">Контроль границ работ: путь исходящего пакета</text>
+
+  <rect x="40" y="250" width="200" height="90" rx="14" fill="#241336" stroke="#a259ff" stroke-width="2"/>
+  <text x="140" y="288" text-anchor="middle" font-size="17" font-weight="bold" fill="#ecdff5">Исходящий пакет</text>
+  <text x="140" y="312" text-anchor="middle" font-size="13" fill="#9a86ad">nmap, curl, браузер…</text>
+  <line x1="240" y1="295" x2="330" y2="295" stroke="#a259ff" stroke-width="3" marker-end="url(#pink)"/>
+
+  <rect x="340" y="80" width="470" height="500" rx="14" fill="#1c0f2b" stroke="#5a3f73" stroke-width="2"/>
+  <text x="575" y="112" text-anchor="middle" font-size="15" fill="#9a86ad" font-family="DejaVu Sans Mono, monospace">nftables: table inet altushka_scope</text>
+  <g font-size="16" fill="#ecdff5">
+    <rect x="365" y="130" width="420" height="60" rx="10" fill="#241336"/><text x="385" y="166">1. Локальный трафик (loopback)?</text>
+    <rect x="365" y="205" width="420" height="60" rx="10" fill="#241336"/><text x="385" y="241">2. Ответ в уже открытом соединении?</text>
+    <rect x="365" y="280" width="420" height="60" rx="10" fill="#241336" stroke="#ff4fa3" stroke-width="2"/><text x="385" y="316" font-weight="bold">3. Адрес входит в границы проекта?</text>
+    <rect x="365" y="355" width="420" height="60" rx="10" fill="#241336"/><text x="385" y="391">4. DNS к системному серверу или DHCP?</text>
+    <rect x="365" y="445" width="420" height="60" rx="10" fill="#3a0d1c" stroke="#ff5470" stroke-width="2"/><text x="385" y="481">5. Всё остальное</text>
+  </g>
+  <text x="575" y="548" text-anchor="middle" font-size="13" fill="#9a86ad">Правила проверяются сверху вниз; срабатывает первое подходящее.</text>
+
+  <g stroke="#5ff2a8" stroke-width="3">
+    <line x1="785" y1="160" x2="900" y2="235" marker-end="url(#green)"/>
+    <line x1="785" y1="235" x2="900" y2="255" marker-end="url(#green)"/>
+    <line x1="785" y1="310" x2="900" y2="275" marker-end="url(#green)"/>
+    <line x1="785" y1="385" x2="900" y2="295" marker-end="url(#green)"/>
+  </g>
+  <text x="838" y="182" font-size="13" fill="#5ff2a8">да</text>
+  <rect x="910" y="210" width="250" height="110" rx="14" fill="#0f2b20" stroke="#5ff2a8" stroke-width="2"/>
+  <text x="1035" y="256" text-anchor="middle" font-size="19" font-weight="bold" fill="#5ff2a8">Пропустить</text>
+  <text x="1035" y="284" text-anchor="middle" font-size="13" fill="#ecdff5">пакет уходит в сеть</text>
+
+  <line x1="785" y1="475" x2="900" y2="475" stroke="#ff5470" stroke-width="3" marker-end="url(#red)"/>
+  <rect x="910" y="420" width="250" height="110" rx="14" fill="#3a0d1c" stroke="#ff5470" stroke-width="2"/>
+  <text x="1035" y="462" text-anchor="middle" font-size="19" font-weight="bold" fill="#ff5470">Отклонить</text>
+  <text x="1035" y="488" text-anchor="middle" font-size="13" fill="#ecdff5">программа сразу получает</text>
+  <text x="1035" y="506" text-anchor="middle" font-size="13" fill="#ecdff5">ошибку, счётчик растёт</text>
+
+  <text x="600" y="616" text-anchor="middle" font-size="14" fill="#9a86ad">Опечатка в адресе или лишний ноль в маске подсети больше не приводят к скану чужой сети.</text>
+</svg>

@@ -16,6 +16,8 @@ Presentation {
         model: [
             "Altushka-kali — Kali Linux для инженеров по кибербезопасности.",
             "Наборы инструментов ставятся профилями: altushka profile list",
+            "Каждому заказчику — свой зашифрованный проект: altushka engage new ИМЯ",
+            "Трафик только к согласованным целям: altushka scope enforce",
             "Входящие соединения закрыты. Порт под листенер: sudo altushka port open 4444",
             "Проверить защиту системы: altushka doctor"
         ]

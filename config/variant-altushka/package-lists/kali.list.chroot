@@ -23,3 +23,8 @@ efibootmgr
 ufw
 apparmor
 apparmor-utils
+
+# Проекты заказчиков: шифрованные хранилища, контроль границ работ, запись сеансов
+gocryptfs
+nftables
+zsh

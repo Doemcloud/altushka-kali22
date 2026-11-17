@@ -16,12 +16,20 @@ def path(absolute: str) -> Path:
     return ROOT / absolute.lstrip("/")
 
 
-def run(cmd: list[str]) -> int:
-    """Запускает команду с выводом в терминал; возвращает код выхода."""
+def run(cmd: list[str], stdin_text: str | None = None, env: dict | None = None, cwd: Path | None = None) -> int:
+    """Запускает команду с выводом в терминал; возвращает код выхода.
+
+    stdin_text подаётся команде на вход; env и cwd заменяют окружение и рабочий каталог.
+    """
     try:
-        return subprocess.run(cmd).returncode
+        return subprocess.run(cmd, input=stdin_text, text=True, env=env, cwd=cwd).returncode
     except FileNotFoundError:
         raise AltushkaError(f"не найдена программа: {cmd[0]}") from None
+
+
+def privileged(cmd: list[str]) -> list[str]:
+    """Команда, которой нужен root: как есть под root, иначе через sudo."""
+    return cmd if os.geteuid() == 0 else ["sudo", *cmd]
 
 
 def capture(cmd: list[str]) -> tuple[int, str]:

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="link" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#ff4fa3"/></marker>
+  </defs>
+  <rect width="1200" height="560" fill="#140a1f"/>
+  <text x="600" y="48" text-anchor="middle" font-size="26" font-weight="bold" fill="#ecdff5">Журнал действий: каждая запись скреплена с предыдущей</text>
+
+  <g font-family="DejaVu Sans Mono, monospace" font-size="14">
+    <rect x="40" y="90" width="340" height="250" rx="14" fill="#1c0f2b" stroke="#5a3f73" stroke-width="2"/>
+    <text x="60" y="124" font-size="17" font-weight="bold" fill="#a259ff" font-family="DejaVu Sans, sans-serif">Запись 1</text>
+    <text x="60" y="158" fill="#9a86ad">time  <tspan fill="#ecdff5">04:01:00</tspan></text>
+    <text x="60" y="184" fill="#9a86ad">type  <tspan fill="#ecdff5">command</tspan></text>
+    <text x="60" y="210" fill="#9a86ad">data  <tspan fill="#5ff2a8">nmap -sV 10.10.20.15</tspan></text>
+    <text x="60" y="246" fill="#9a86ad">prev  <tspan fill="#6f5a85">000000…0000</tspan></text>
+    <rect x="52" y="266" width="316" height="56" rx="8" fill="#241336"/>
+    <text x="60" y="300" fill="#9a86ad">hash  <tspan fill="#ff4fa3" font-weight="bold">3fa9c1…e27b</tspan></text>
+
+    <rect x="430" y="90" width="340" height="250" rx="14" fill="#1c0f2b" stroke="#5a3f73" stroke-width="2"/>
+    <text x="450" y="124" font-size="17" font-weight="bold" fill="#a259ff" font-family="DejaVu Sans, sans-serif">Запись 2</text>
+    <text x="450" y="158" fill="#9a86ad">time  <tspan fill="#ecdff5">04:02:00</tspan></text>
+    <text x="450" y="184" fill="#9a86ad">type  <tspan fill="#ecdff5">command</tspan></text>
+    <text x="450" y="210" fill="#9a86ad">data  <tspan fill="#5ff2a8">hydra … ssh://…</tspan></text>
+    <text x="450" y="246" fill="#9a86ad">prev  <tspan fill="#ff4fa3" font-weight="bold">3fa9c1…e27b</tspan></text>
+    <rect x="442" y="266" width="316" height="56" rx="8" fill="#241336"/>
+    <text x="450" y="300" fill="#9a86ad">hash  <tspan fill="#ff4fa3" font-weight="bold">b81d07…4c90</tspan></text>
+
+    <rect x="820" y="90" width="340" height="250" rx="14" fill="#1c0f2b" stroke="#5a3f73" stroke-width="2"/>
+    <text x="840" y="124" font-size="17" font-weight="bold" fill="#a259ff" font-family="DejaVu Sans, sans-serif">Запись 3</text>
+    <text x="840" y="158" fill="#9a86ad">time  <tspan fill="#ecdff5">04:03:00</tspan></text>
+    <text x="840" y="184" fill="#9a86ad">type  <tspan fill="#ecdff5">note</tspan></text>
+    <text x="840" y="210" fill="#9a86ad">data  <tspan fill="#5ff2a8">слабый пароль SSH</tspan></text>
+    <text x="840" y="246" fill="#9a86ad">prev  <tspan fill="#ff4fa3" font-weight="bold">b81d07…4c90</tspan></text>
+    <rect x="832" y="266" width="316" height="56" rx="8" fill="#241336"/>
+    <text x="840" y="300" fill="#9a86ad">hash  <tspan fill="#ff4fa3" font-weight="bold">6e42aa…91f3</tspan></text>
+  </g>
+  <path d="M368 294 C400 294 400 241 438 241" fill="none" stroke="#ff4fa3" stroke-width="3" marker-end="url(#link)"/>
+  <path d="M758 294 C790 294 790 241 828 241" fill="none" stroke="#ff4fa3" stroke-width="3" marker-end="url(#link)"/>
+
+  <rect x="40" y="375" width="1120" height="150" rx="14" fill="#241336"/>
+  <text x="70" y="412" font-size="16" fill="#ecdff5"><tspan font-weight="bold" fill="#ff4fa3">hash</tspan> = SHA-256 от всех полей записи, включая <tspan font-weight="bold" fill="#ff4fa3">prev</tspan> — хеш предыдущей записи.</text>
+  <text x="70" y="446" font-size="16" fill="#ecdff5">Если исправить запись 2, её хеш перестанет сходиться, а запись 3 будет ссылаться на прежний.</text>
+  <text x="70" y="480" font-size="16" fill="#ecdff5"><tspan font-family="DejaVu Sans Mono, monospace" fill="#5ff2a8">altushka journal verify</tspan> пересчитывает цепочку и называет номер первой испорченной записи.</text>
+  <text x="70" y="506" font-size="14" fill="#9a86ad">Последний хеш можно отправить заказчику: позже он подтвердит, что журнал не переписывали целиком.</text>
+</svg>

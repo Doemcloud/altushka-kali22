@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from . import doctor, firewall, installer, profiles, system, welcome
+from . import doctor, engage, firewall, installer, journal, profiles, scope, system, welcome
 
 
 def update() -> int:
@@ -33,7 +33,79 @@ def build_parser() -> argparse.ArgumentParser:
         a = port.add_parser(action)
         a.add_argument("port", type=int)
         a.add_argument("proto", nargs="?", default="tcp", choices=firewall.PROTOCOLS)
+
+    e = sub.add_parser("engage", help="проекты заказчиков в зашифрованных хранилищах").add_subparsers(
+        dest="action", required=True)
+    e.add_parser("list", help="список проектов")
+    for action, text in (("new", "создать проект"), ("open", "открыть"), ("close", "закрыть и зашифровать"),
+                         ("shell", "оболочка проекта с журналом команд")):
+        e.add_parser(action, help=text).add_argument("name")
+
+    s = sub.add_parser("scope", help="границы работ проекта")
+    s.add_argument("-e", "--engagement", metavar="ИМЯ", help="проект (по умолчанию — текущая оболочка проекта)")
+    s = s.add_subparsers(dest="action", required=True)
+    s.add_parser("list", help="цели проекта")
+    for action, text in (("add", "добавить цель"), ("remove", "убрать цель"), ("check", "входит ли цель в границы")):
+        s.add_parser(action, help=text).add_argument("target")
+    s.add_parser("enforce", help="выпускать трафик только к целям проекта")
+    s.add_parser("release", help="снять ограничение трафика")
+
+    j = sub.add_parser("journal", help="журнал действий проекта")
+    j.add_argument("-e", "--engagement", metavar="ИМЯ", help="проект (по умолчанию — текущая оболочка проекта)")
+    j = j.add_subparsers(dest="action", required=True)
+    show = j.add_parser("show", help="показать журнал")
+    show.add_argument("-n", "--last", type=int, default=0, metavar="N", help="только последние N записей")
+    j.add_parser("verify", help="проверить, что журнал не правили")
+    j.add_parser("note", help="добавить заметку").add_argument("text", nargs="+")
+    add = j.add_parser("add", help="записать команду (вызывается оболочкой проекта)")
+    add.add_argument("--exit", type=int, default=0, dest="exit_code")
+    add.add_argument("--started", type=int)
+    add.add_argument("text")
     return parser
+
+
+def run_engage(args: argparse.Namespace) -> int:
+    if args.action == "list":
+        engage.print_list()
+        return 0
+    actions = {"new": engage.create, "open": engage.open_, "close": engage.close, "shell": engage.shell}
+    return actions[args.action](args.name)
+
+
+def run_scope(args: argparse.Namespace) -> int:
+    if args.action == "release":
+        return scope.release()
+    work = engage.current(args.engagement)
+    if args.action == "enforce":
+        return scope.enforce(work)
+    if args.action == "list":
+        scope.print_list(work)
+        return 0
+    if args.action == "check":
+        inside = scope.contains(work, args.target)
+        print(f"{args.target}: {'в границах работ' if inside else 'ВНЕ границ работ'}")
+        return 0 if inside else 1
+    changed = (scope.add if args.action == "add" else scope.remove)(work, args.target)
+    print({("add", True): "Добавлено", ("add", False): "Уже в списке",
+           ("remove", True): "Убрано", ("remove", False): "Такой цели нет"}[args.action, changed])
+    if changed and scope.enforced() == work:
+        print("Контроль границ включён со старым списком. Обновить правила: altushka scope enforce")
+    return 0
+
+
+def run_journal(args: argparse.Namespace) -> int:
+    work = engage.current(args.engagement)
+    if args.action == "show":
+        journal.print_entries(work, args.last)
+    elif args.action == "note":
+        journal.append(work, "note", {"text": " ".join(args.text)})
+    elif args.action == "add":
+        journal.add_command(work, args.text, args.exit_code, args.started)
+    else:
+        intact, message = journal.verify(work)
+        print(message)
+        return 0 if intact else 1
+    return 0
 
 
 def dispatch(args: argparse.Namespace) -> int:
@@ -51,6 +123,12 @@ def dispatch(args: argparse.Namespace) -> int:
     if args.command == "port":
         action = firewall.open_port if args.action == "open" else firewall.close_port
         return action(args.port, args.proto)
+    if args.command == "engage":
+        return run_engage(args)
+    if args.command == "scope":
+        return run_scope(args)
+    if args.command == "journal":
+        return run_journal(args)
     if args.action == "list":
         profiles.print_list()
         return 0

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" font-family="DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#ff4fa3"/></marker>
+  </defs>
+  <rect width="1200" height="600" fill="#140a1f"/>
+  <text x="600" y="48" text-anchor="middle" font-size="26" font-weight="bold" fill="#ecdff5">Проект заказчика: что лежит на диске и что видит инженер</text>
+
+  <rect x="40" y="90" width="430" height="400" rx="14" fill="#1c0f2b" stroke="#5a3f73" stroke-width="2"/>
+  <text x="60" y="126" font-size="19" font-weight="bold" fill="#a259ff">На диске — всегда шифртекст</text>
+  <text x="60" y="152" font-size="13" fill="#9a86ad" font-family="DejaVu Sans Mono, monospace">~/.local/share/altushka-kali/engagements/acme</text>
+  <g font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#6f5a85">
+    <text x="60" y="196">gocryptfs.conf</text>
+    <text x="60" y="224">gocryptfs.diriv</text>
+    <text x="60" y="252">Xq9c-TtJ0aWl3nYp2mLr8w</text>
+    <text x="60" y="280">b7ZkUe1HhVd5sOaQ4xNfCg</text>
+    <text x="60" y="308">mP3yR-6wEoIuTj0KsLbA2Q</text>
+    <text x="60" y="336">0dGvF8nXc1ZqHy7WtMeJ5A</text>
+    <text x="60" y="364">…</text>
+  </g>
+  <text x="60" y="420" font-size="14" fill="#9a86ad">Зашифровано и содержимое, и имена файлов.</text>
+  <text x="60" y="442" font-size="14" fill="#9a86ad">Без пароля проекта прочитать нельзя.</text>
+  <text x="60" y="464" font-size="14" fill="#9a86ad">Этот каталог можно копировать в резерв.</text>
+
+  <line x1="480" y1="250" x2="640" y2="250" stroke="#ff4fa3" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="560" y="208" text-anchor="middle" font-size="14" fill="#ff4fa3" font-family="DejaVu Sans Mono, monospace">engage open</text>
+  <text x="560" y="228" text-anchor="middle" font-size="13" fill="#ecdff5">+ пароль проекта</text>
+  <line x1="640" y1="330" x2="480" y2="330" stroke="#ff4fa3" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="560" y="354" text-anchor="middle" font-size="14" fill="#ff4fa3" font-family="DejaVu Sans Mono, monospace">engage close</text>
+
+  <rect x="650" y="90" width="510" height="400" rx="14" fill="#1c0f2b" stroke="#ff4fa3" stroke-width="2"/>
+  <text x="670" y="126" font-size="19" font-weight="bold" fill="#ff4fa3">Рабочий каталог — пока проект открыт</text>
+  <text x="670" y="152" font-size="13" fill="#9a86ad" font-family="DejaVu Sans Mono, monospace">~/engagements/acme</text>
+  <g font-size="15">
+    <text x="670" y="196" font-family="DejaVu Sans Mono, monospace" fill="#5ff2a8">scope.txt</text><text x="840" y="196" fill="#ecdff5">границы работ: адреса и домены</text>
+    <text x="670" y="230" font-family="DejaVu Sans Mono, monospace" fill="#5ff2a8">journal.jsonl</text><text x="840" y="230" fill="#ecdff5">журнал действий с цепочкой хешей</text>
+    <text x="670" y="264" font-family="DejaVu Sans Mono, monospace" fill="#5ff2a8">sessions/</text><text x="840" y="264" fill="#ecdff5">полные записи терминала</text>
+    <text x="670" y="298" font-family="DejaVu Sans Mono, monospace" fill="#5ff2a8">loot/</text><text x="840" y="298" fill="#ecdff5">находки, дампы, снимки экрана</text>
+    <text x="670" y="332" font-family="DejaVu Sans Mono, monospace" fill="#5ff2a8">notes.md</text><text x="840" y="332" fill="#ecdff5">заметки</text>
+    <text x="670" y="366" font-family="DejaVu Sans Mono, monospace" fill="#5ff2a8">zsh_history</text><text x="840" y="366" fill="#ecdff5">история команд этого проекта</text>
+  </g>
+  <text x="670" y="430" font-size="14" fill="#9a86ad">Всё, что сюда записано, сразу шифруется на диск.</text>
+  <text x="670" y="452" font-size="14" fill="#9a86ad">После close каталог пуст.</text>
+
+  <rect x="40" y="520" width="1120" height="50" rx="10" fill="#241336"/>
+  <text x="600" y="551" text-anchor="middle" font-size="15" fill="#ecdff5">У каждого заказчика свой проект и свой пароль: данные одного клиента не лежат рядом с данными другого.</text>
+</svg>

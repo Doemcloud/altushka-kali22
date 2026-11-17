@@ -10,6 +10,9 @@ sys.path.insert(0, str(REPO / "tools"))
 import set_version  # noqa: E402
 
 
+CURRENT = (REPO / set_version.RELEASE_FILE).read_text().strip()
+
+
 @pytest.fixture
 def tree(tmp_path):
     for rel in (set_version.RELEASE_FILE, set_version.BRANDING_FILE):
@@ -40,13 +43,13 @@ def test_set_version_rejects_bad_version(tree):
 
 def test_set_version_detects_desynced_branding(tree):
     path = tree / set_version.BRANDING_FILE
-    path.write_text(path.read_text().replace('shortVersion: "0.1"', 'shortVersion: "9"'))
+    path.write_text(path.read_text().replace(f'shortVersion: "{CURRENT}"', 'shortVersion: "9"'))
     with pytest.raises(RuntimeError, match="найдена 3 раз"):
-        set_version.set_version(tree, "0.2")
+        set_version.set_version(tree, "9.9")
 
 
 def test_main(tree, capsys):
-    assert set_version.main(["set_version.py", "0.2", str(tree)]) == 0
-    assert capsys.readouterr().out == "0.1 -> 0.2\n"
+    assert set_version.main(["set_version.py", "9.9", str(tree)]) == 0
+    assert capsys.readouterr().out == f"{CURRENT} -> 9.9\n"
     assert set_version.main(["set_version.py", "bad", str(tree)]) == 1
     assert set_version.main(["set_version.py"]) == 2

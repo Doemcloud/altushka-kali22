@@ -1,14 +1,43 @@
 # Altushka-kali
 
-Дистрибутив для инженеров по кибербезопасности на базе Kali Linux: KDE Plasma, репозитории и
-инструменты Kali, свой установщик на диск с шифрованием, защита по умолчанию и команда `altushka`
-для профилей инструментов и диагностики.
+Дистрибутив для инженеров по кибербезопасности на базе Kali Linux. Инструменты и репозитории — от Kali;
+своё — то, что вокруг них: зашифрованные проекты заказчиков, контроль границ работ, журнал действий,
+установщик с шифрованием диска и защита по умолчанию.
+
+![Меню загрузки](docs/images/vm-boot-menu.jpg)
+
+**Документация:** [docs/](docs/README.md) · [проекты](docs/ENGAGEMENTS.md) · [границы работ](docs/SCOPE-GUARD.md) ·
+[журнал](docs/JOURNAL.md) · [команды](docs/CLI.md) · [проверка образа](docs/TESTING.md)
+
+## Чем отличается от Kali
+
+| | Kali | Altushka-kali |
+|---|---|---|
+| Данные заказчиков | Общий домашний каталог | Отдельное зашифрованное хранилище на проект: `altushka engage` |
+| Границы работ | На совести инженера | Файрвол не выпускает трафик мимо согласованных целей: `altushka scope enforce` |
+| Что делалось | История оболочки | Журнал с цепочкой хешей и записи сеансов: `altushka journal` |
+| Входящие соединения | Открыты | Закрыты; порт под листенер — `altushka port open` |
+| Установка | Шифрование по желанию | Шифрование диска отмечено по умолчанию |
+
+![Проект заказчика](docs/images/workspace.png)
+
+```console
+$ altushka engage new acme && altushka engage shell acme
+[acme] $ altushka scope add 10.10.20.0/24 && altushka scope enforce
+[acme] $ nmap -sV 10.10.20.15        # команда и код выхода уходят в журнал
+[acme] $ nmap -sV 10.10.21.15        # опечатка: пакеты не уйдут дальше файрвола
+```
+
+![Контроль границ работ](docs/images/example-scope.png)
 
 ## Возможности
 
 | Что | Как |
 |---|---|
 | Установка на диск | Calamares с брендингом Altushka-kali; шифрование LUKS отмечено по умолчанию. Запуск: значок «Установить Altushka-kali», окно приветствия или `altushka install` |
+| Проекты заказчиков | `altushka engage new / open / shell / close / list`: хранилище gocryptfs на проект, оболочка с записью сеанса |
+| Контроль границ работ | `altushka scope add / check / enforce / release`: исходящий трафик только к целям проекта (nftables) |
+| Журнал действий | `altushka journal show / note / verify`: команды с кодами выхода, цепочка хешей SHA-256 |
 | Профили инструментов | `altushka profile list / show / install / remove`: pentest, web, wireless, reverse, dfir, blue, cloud, report (метапакеты `kali-tools-*`) |
 | Защита по умолчанию | ufw (входящие закрыты), sysctl-hardening, AppArmor, автоблокировка экрана через 10 минут, случайный MAC при сканировании Wi-Fi, запрет root по SSH, отключены dccp/rds/tipc/FireWire |
 | Порт под листенер | `sudo altushka port open 4444` / `sudo altushka port close 4444` |
@@ -16,6 +45,16 @@
 | Обновление | `sudo altushka update` (apt full-upgrade из kali-rolling) |
 
 Версия дистрибутива хранится в `/etc/altushka-release` и в `branding.desc` установщика (тест следит, что они совпадают).
+
+## Как это выглядит
+
+Снимки сделаны автоматически при сборке образа в GitHub Actions (QEMU).
+
+| Экран загрузки | Установщик |
+|---|---|
+| ![Экран загрузки](docs/images/vm-boot-splash.jpg) | ![Установщик](docs/images/vm-installer.jpg) |
+
+![Рабочий стол и altushka doctor](docs/images/vm-doctor.jpg)
 
 ## Что меняется
 
@@ -59,6 +98,8 @@ config/variant-altushka/
     usr/lib/altushka-kali/       команда altushka (Python) и скрипты хука
     usr/share/altushka-kali/profiles/   профили инструментов (JSON)
 tools/render_assets.py SVG -> PNG (rsvg-convert + Pillow)
+tools/render_docs.py   картинки документации: схемы и примеры из настоящего вывода команд
+docs/                  документация
 tests/                 pytest
 ```
 
@@ -86,4 +127,5 @@ tests/                 pytest
 Проект собран и протестирован без реальной сборки ISO. Полный список проверки — в `docs/TESTING.md`; главное:
 
 * установку Calamares в BIOS и UEFI, с шифрованием и без (Secure Boot должен быть выключен);
+* проекты, контроль границ и журнал в собранном образе (раздел в `docs/TESTING.md`);
 * снятие галочки шифрования: в части версий Calamares с `preCheckEncryption` её нельзя снять без ручной разметки.

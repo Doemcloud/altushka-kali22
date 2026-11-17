@@ -1,0 +1,70 @@
+import re
+import sys
+import xml.dom.minidom
+from pathlib import Path
+
+from PIL import Image
+
+from conftest import REPO
+
+sys.path.insert(0, str(REPO / "tools"))
+import render_docs  # noqa: E402
+
+DOCS = [REPO / "README.md", *sorted((REPO / "docs").glob("*.md"))]
+
+
+def test_terminal_svg_is_valid_and_escapes_text():
+    svg, width, height = render_docs.terminal_svg("title", ["$ echo <a&b>", "# комментарий", "вывод"])
+    xml.dom.minidom.parseString(svg)
+    assert "&lt;a&amp;b&gt;" in svg and 'fill="#9a86ad"># комментарий' in svg
+    assert height == render_docs.TITLE_BAR + 3 * render_docs.LINE_HEIGHT + 2 * render_docs.PADDING
+    wider = render_docs.terminal_svg("title", ["x" * 100])[1]
+    assert wider > width
+
+
+def test_demo_scenes_use_real_cli_output(tmp_path):
+    scenes = render_docs.demo_scenes(tmp_path / "sandbox")
+    assert set(scenes) == {"example-engage", "example-scope", "example-journal"}
+    assert "[открыт] acme" in scenes["example-engage"]
+    assert "10.10.21.15: ВНЕ границ работ" in scenes["example-scope"]
+    assert "Целей: 2. Контроль границ включён." in scenes["example-scope"]
+    journal = scenes["example-journal"]
+    assert any("цепочка цела" in line for line in journal)
+    assert journal[-1] == "запись 7: изменена, удалена или переставлена"
+    assert not any(str(tmp_path) in line for lines in scenes.values() for line in lines)
+
+
+def test_svg_size_keeps_proportions():
+    assert render_docs.svg_size(REPO / "docs/images/src/workspace.svg") == (1200, 600)
+
+
+def test_build_and_main_render_every_image(tmp_path, capsys):
+    source = tmp_path / "docs/images/src"
+    source.mkdir(parents=True)
+    (source / "one.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><rect width="400" height="100"/></svg>')
+    assert render_docs.main(["render_docs.py", str(tmp_path)]) == 0
+    printed = capsys.readouterr().out.splitlines()
+    assert printed == ["docs/images/one.png", "docs/images/example-engage.png", "docs/images/example-scope.png",
+                       "docs/images/example-journal.png"]
+    with Image.open(tmp_path / "docs/images/one.png") as img:
+        assert img.size == (1200, 300)
+
+
+def test_committed_images_match_sources():
+    for source in (REPO / "docs/images/src").glob("*.svg"):
+        with Image.open(REPO / "docs/images" / (source.stem + ".png")) as img:
+            assert img.size == render_docs.svg_size(source)
+
+
+def test_docs_reference_only_existing_files():
+    assert len(DOCS) >= 6
+    for doc in DOCS:
+        for target in re.findall(r"\]\((?!https?://|#)([^)#]+)", doc.read_text(encoding="utf-8")):
+            assert (doc.parent / target).exists(), f"{doc.name}: {target}"
+
+
+def test_every_doc_image_is_used():
+    text = "".join(doc.read_text(encoding="utf-8") for doc in DOCS)
+    for image in (REPO / "docs/images").iterdir():
+        if image.is_file():
+            assert f"images/{image.name}" in text, image.name
