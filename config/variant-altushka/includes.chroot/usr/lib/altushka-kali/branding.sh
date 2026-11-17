@@ -60,7 +60,8 @@ set_plymouth_theme() {
 # (обновления пакета его не вернут); само приложение остаётся в меню.
 disable_kde_welcome() {
     local file found=0
-    for file in "$ROOT"/usr/lib/*/qt6/plugins/kf6/kded/*plasma-welcome*.so; do
+    # Имя модуля менялось: kded_plasma-welcome.so в старых сборках, kded_plasma_welcome.so в новых.
+    for file in "$ROOT"/usr/lib/*/qt6/plugins/kf6/kded/*plasma[-_]welcome*.so; do
         [[ -f $file ]] || continue
         found=1
         dpkg-divert --local --rename --divert "${file#"$ROOT"}.disabled" --add "${file#"$ROOT"}"

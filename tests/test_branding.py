@@ -100,3 +100,13 @@ def test_disable_kde_welcome_warns_when_absent(root, stubs):
     assert r.returncode == 0
     assert "не найден" in r.stderr
     assert stubs.calls() == []
+
+
+@pytest.mark.parametrize("name", ["kded_plasma-welcome.so", "kded_plasma_welcome.so"])
+def test_disable_kde_welcome_matches_both_module_names(root, stubs, name):
+    module = root / "usr/lib/x86_64-linux-gnu/qt6/plugins/kf6/kded" / name
+    module.parent.mkdir(parents=True)
+    module.write_text("")
+    stubs("dpkg-divert")
+    assert run_bash(BRANDING, "disable_kde_welcome", {"ROOT": str(root), "PATH": stubs.path}).returncode == 0
+    assert len(stubs.calls()) == 1 and name in stubs.calls()[0]

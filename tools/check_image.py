@@ -73,7 +73,8 @@ def check_installer_modules(root: Path) -> list[str]:
 
 def check_kde_welcome(root: Path) -> list[str]:
     """Модуль KDED, запускающий KDE Welcome Center, должен быть отведён (dpkg-divert)."""
-    active = list(root.glob("usr/lib/*/qt6/plugins/kf6/kded/*plasma-welcome*.so"))
+    active = [path for path in root.glob("usr/lib/*/qt6/plugins/kf6/kded/*.so")
+              if "plasma-welcome" in path.name or "plasma_welcome" in path.name]
     return [f"KDE Welcome Center не отключён: {path.name}" for path in active]
 
 

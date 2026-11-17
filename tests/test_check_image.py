@@ -89,3 +89,11 @@ def test_check_kde_welcome(image):
     assert check_image.check_kde_welcome(image) == []
     (kded / "kded_plasma-welcome.so").write_text("")
     assert check_image.check_kde_welcome(image) == ["KDE Welcome Center не отключён: kded_plasma-welcome.so"]
+
+
+def test_check_kde_welcome_new_module_name(image):
+    kded = image / "usr/lib/x86_64-linux-gnu/qt6/plugins/kf6/kded"
+    kded.mkdir(parents=True)
+    (kded / "kded_plasma_welcome.so").write_text("")
+    (kded / "kded_other.so").write_text("")
+    assert check_image.check_kde_welcome(image) == ["KDE Welcome Center не отключён: kded_plasma_welcome.so"]
