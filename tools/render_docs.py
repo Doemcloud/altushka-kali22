@@ -25,8 +25,11 @@ CHAR_WIDTH, LINE_HEIGHT, PADDING, TITLE_BAR = 8.45, 20, 18, 34
 DIAGRAM_WIDTH = 1200
 
 
-def terminal_svg(title: str, lines: list[str]) -> tuple[str, int, int]:
-    """Рисует окно терминала с текстом; возвращает (svg, ширина, высота)."""
+def terminal_svg(title: str, lines: list[str], comments: bool = True) -> tuple[str, int, int]:
+    """Рисует окно терминала с текстом; возвращает (svg, ширина, высота).
+
+    comments: строки «# …» — пояснения к примеру, их текст приглушается.
+    """
     width = round(max(len(line) for line in [title, *lines]) * CHAR_WIDTH) + 2 * PADDING
     height = TITLE_BAR + len(lines) * LINE_HEIGHT + 2 * PADDING
     rows = []
@@ -35,7 +38,7 @@ def terminal_svg(title: str, lines: list[str]) -> tuple[str, int, int]:
         if line.startswith("$ "):
             body = f'<tspan fill="#ff4fa3">$</tspan><tspan fill="#ffffff"> {escape(line[2:])}</tspan>'
         else:
-            color = "#9a86ad" if line.startswith("# ") else "#ecdff5"
+            color = "#9a86ad" if comments and line.startswith("# ") else "#ecdff5"
             body = f'<tspan fill="{color}">{escape(line)}</tspan>'
         rows.append(f'<text x="{PADDING}" y="{y}">{body}</text>')
     svg = (
@@ -62,6 +65,8 @@ def demo_scenes(sandbox: Path) -> dict[str, list[str]]:
     for directory in (home, runtime, sandbox / "etc"):
         directory.mkdir(parents=True)
     (sandbox / "etc/resolv.conf").write_text("nameserver 192.168.1.1\n")
+    release = Path(__file__).resolve().parent.parent / LIB.parents[2] / "etc/altushka-release"
+    (sandbox / "etc/altushka-release").write_text(release.read_text())
     clock = (f"2026-11-17T04:{minute:02d}:00+00:00" for minute in itertools.count(1))
     mounted = set()
 
@@ -100,6 +105,12 @@ def demo_scenes(sandbox: Path) -> dict[str, list[str]]:
             journal.add_command(work, command, code, None)
         call("journal", "note", "на 10.10.20.15 открыт SSH со слабым паролем")
         scenes["example-journal"] = call("journal", "show") + [""] + call("journal", "verify")
+        saved = call("report")
+        draft = sorted((work / "reports").glob("*.md"))[-1]
+        body = draft.read_text(encoding="utf-8").splitlines()
+        cut = body.index("## Записи сеансов")
+        scenes["example-report"] = saved + ["", f"$ cat reports/{draft.name}", *body[:cut - 1], "…"]
+        # Для примера проверки журнал портится уже после отчёта.
         file = work / journal.FILE
         file.write_text(file.read_text(encoding="utf-8").replace('"exit": 255', '"exit": 0'), encoding="utf-8")
         scenes["example-journal"] += ["", "# кто-то исправил в файле журнала код выхода hydra с 255 на 0",
@@ -123,7 +134,8 @@ def build(root: Path) -> list[Path]:
         created.append(target)
     with tempfile.TemporaryDirectory() as tmp:
         for name, lines in demo_scenes(Path(tmp) / "sandbox").items():
-            svg, width, height = terminal_svg("kali@altushka: ~/engagements/acme", lines)
+            svg, width, height = terminal_svg("kali@altushka: ~/engagements/acme", lines,
+                                              comments=name != "example-report")
             source = Path(tmp) / f"{name}.svg"
             source.write_text(svg, encoding="utf-8")
             target = root / IMAGES / f"{name}.png"

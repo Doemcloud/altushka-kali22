@@ -18,13 +18,19 @@ def test_terminal_svg_is_valid_and_escapes_text():
     xml.dom.minidom.parseString(svg)
     assert "&lt;a&amp;b&gt;" in svg and 'fill="#9a86ad"># комментарий' in svg
     assert height == render_docs.TITLE_BAR + 3 * render_docs.LINE_HEIGHT + 2 * render_docs.PADDING
+    plain = render_docs.terminal_svg("title", ["# Заголовок"], comments=False)[0]
+    assert 'fill="#ecdff5"># Заголовок' in plain
     wider = render_docs.terminal_svg("title", ["x" * 100])[1]
     assert wider > width
 
 
 def test_demo_scenes_use_real_cli_output(tmp_path):
     scenes = render_docs.demo_scenes(tmp_path / "sandbox")
-    assert set(scenes) == {"example-engage", "example-scope", "example-journal"}
+    assert set(scenes) == {"example-engage", "example-scope", "example-journal", "example-report"}
+    assert scenes["example-report"][0] == "$ altushka report"
+    assert "# Отчёт по проекту «acme» — черновик" in scenes["example-report"]
+    version = (REPO / "config/variant-altushka/includes.chroot/etc/altushka-release").read_text().strip()
+    assert f"- **Система:** Altushka-kali {version}" in scenes["example-report"]
     assert "[открыт] acme" in scenes["example-engage"]
     assert "10.10.21.15: ВНЕ границ работ" in scenes["example-scope"]
     assert "Целей: 2. Контроль границ включён." in scenes["example-scope"]
@@ -45,7 +51,7 @@ def test_build_and_main_render_every_image(tmp_path, capsys):
     assert render_docs.main(["render_docs.py", str(tmp_path)]) == 0
     printed = capsys.readouterr().out.splitlines()
     assert printed == ["docs/images/one.png", "docs/images/example-engage.png", "docs/images/example-scope.png",
-                       "docs/images/example-journal.png"]
+                       "docs/images/example-journal.png", "docs/images/example-report.png"]
     with Image.open(tmp_path / "docs/images/one.png") as img:
         assert img.size == (1200, 300)
 

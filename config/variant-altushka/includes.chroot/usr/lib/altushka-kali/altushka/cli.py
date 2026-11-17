@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from . import doctor, engage, firewall, installer, journal, profiles, scope, system, welcome
+from . import doctor, engage, firewall, installer, journal, profiles, report, scope, system, welcome
 
 
 def update() -> int:
@@ -61,7 +61,21 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--exit", type=int, default=0, dest="exit_code")
     add.add_argument("--started", type=int)
     add.add_argument("text")
+
+    r = sub.add_parser("report", help="черновик отчёта по проекту в Markdown")
+    r.add_argument("-e", "--engagement", metavar="ИМЯ", help="проект (по умолчанию — текущая оболочка проекта)")
+    r.add_argument("--stdout", action="store_true", help="напечатать, а не сохранять в reports/")
     return parser
+
+
+def run_report(args: argparse.Namespace) -> int:
+    work = engage.current(args.engagement)
+    if args.stdout:
+        print(report.build(work, journal.now()), end="")
+        return 0
+    target = report.create(work)
+    print(f"Черновик отчёта: {target}")
+    return 0
 
 
 def run_engage(args: argparse.Namespace) -> int:
@@ -129,6 +143,8 @@ def dispatch(args: argparse.Namespace) -> int:
         return run_scope(args)
     if args.command == "journal":
         return run_journal(args)
+    if args.command == "report":
+        return run_report(args)
     if args.action == "list":
         profiles.print_list()
         return 0

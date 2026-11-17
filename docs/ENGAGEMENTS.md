@@ -23,6 +23,7 @@ $ altushka engage shell acme        # оболочка проекта: журн�
 [acme] $ altushka scope enforce     # трафик только к целям проекта
 [acme] $ nmap -sV 10.10.20.15
 [acme] $ altushka journal note "на .15 открыт SSH со слабым паролем"
+[acme] $ altushka report         # черновик отчёта в reports/
 [acme] $ exit
 $ altushka engage close acme        # снимает контроль границ и шифрует данные
 ```
@@ -37,6 +38,7 @@ $ altushka engage close acme        # снимает контроль грани
 | `journal.jsonl` | Журнал действий, см. [JOURNAL.md](JOURNAL.md) |
 | `sessions/` | Полная запись каждого сеанса оболочки проекта (команды и их вывод) |
 | `loot/` | Находки: дампы, выгрузки, снимки экрана. Складывайте сюда сами |
+| `reports/` | Черновики отчёта, см. [REPORT.md](REPORT.md) |
 | `notes.md` | Заметки в свободной форме |
 | `zsh_history` | История команд оболочки проекта |
 

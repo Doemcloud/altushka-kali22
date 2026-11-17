@@ -7,7 +7,7 @@
 ![Меню загрузки](docs/images/vm-boot-menu.jpg)
 
 **Документация:** [docs/](docs/README.md) · [проекты](docs/ENGAGEMENTS.md) · [границы работ](docs/SCOPE-GUARD.md) ·
-[журнал](docs/JOURNAL.md) · [команды](docs/CLI.md) · [проверка образа](docs/TESTING.md)
+[журнал](docs/JOURNAL.md) · [отчёт](docs/REPORT.md) · [команды](docs/CLI.md) · [проверка образа](docs/TESTING.md)
 
 ## Чем отличается от Kali
 
@@ -16,6 +16,7 @@
 | Данные заказчиков | Общий домашний каталог | Отдельное зашифрованное хранилище на проект: `altushka engage` |
 | Границы работ | На совести инженера | Файрвол не выпускает трафик мимо согласованных целей: `altushka scope enforce` |
 | Что делалось | История оболочки | Журнал с цепочкой хешей и записи сеансов: `altushka journal` |
+| Отчёт | Вручную | Черновик из журнала одной командой: `altushka report` |
 | Входящие соединения | Открыты | Закрыты; порт под листенер — `altushka port open` |
 | Установка | Шифрование по желанию | Шифрование диска отмечено по умолчанию |
 
@@ -38,6 +39,7 @@ $ altushka engage new acme && altushka engage shell acme
 | Проекты заказчиков | `altushka engage new / open / shell / close / list`: хранилище gocryptfs на проект, оболочка с записью сеанса |
 | Контроль границ работ | `altushka scope add / check / enforce / release`: исходящий трафик только к целям проекта (nftables) |
 | Журнал действий | `altushka journal show / note / verify`: команды с кодами выхода, цепочка хешей SHA-256 |
+| Черновик отчёта | `altushka report`: границы работ, заметки, хронология команд, проверка записей сеансов, находки с SHA-256 |
 | Профили инструментов | `altushka profile list / show / install / remove`: pentest, web, wireless, reverse, dfir, blue, cloud, report (метапакеты `kali-tools-*`) |
 | Защита по умолчанию | ufw (входящие закрыты), sysctl-hardening, AppArmor, автоблокировка экрана через 10 минут, случайный MAC при сканировании Wi-Fi, запрет root по SSH, отключены dccp/rds/tipc/FireWire |
 | Порт под листенер | `sudo altushka port open 4444` / `sudo altushka port close 4444` |
