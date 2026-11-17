@@ -71,7 +71,13 @@ def check_installer_modules(root: Path) -> list[str]:
     return [f"в Calamares нет модуля {name}" for name in dict.fromkeys(wanted) if name not in available]
 
 
-CHECKS = (check_packages, check_branding, check_firewall, check_installer_modules)
+def check_kde_welcome(root: Path) -> list[str]:
+    """Модуль KDED, запускающий KDE Welcome Center, должен быть отведён (dpkg-divert)."""
+    active = list(root.glob("usr/lib/*/qt6/plugins/kf6/kded/*plasma-welcome*.so"))
+    return [f"KDE Welcome Center не отключён: {path.name}" for path in active]
+
+
+CHECKS = (check_packages, check_branding, check_firewall, check_installer_modules, check_kde_welcome)
 
 
 def main(argv: list[str]) -> int:

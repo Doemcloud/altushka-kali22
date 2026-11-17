@@ -80,3 +80,12 @@ def test_main_exit_codes(image, capsys):
     assert check_image.main(["check_image.py", str(image)]) == 1
     assert "!! ufw не включён" in capsys.readouterr().out
     assert check_image.main(["check_image.py"]) == 2
+
+
+def test_check_kde_welcome(image):
+    kded = image / "usr/lib/x86_64-linux-gnu/qt6/plugins/kf6/kded"
+    kded.mkdir(parents=True)
+    (kded / "kded_plasma-welcome.so.disabled").write_text("")
+    assert check_image.check_kde_welcome(image) == []
+    (kded / "kded_plasma-welcome.so").write_text("")
+    assert check_image.check_kde_welcome(image) == ["KDE Welcome Center не отключён: kded_plasma-welcome.so"]
