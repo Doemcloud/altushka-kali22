@@ -27,4 +27,5 @@ apparmor-utils
 # Проекты заказчиков: шифрованные хранилища, контроль границ работ, запись сеансов
 gocryptfs
 nftables
+wireguard-tools
 zsh

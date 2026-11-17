@@ -7,7 +7,7 @@
 ![Меню загрузки](docs/images/vm-boot-menu.jpg)
 
 **Документация:** [docs/](docs/README.md) · [проекты](docs/ENGAGEMENTS.md) · [границы работ](docs/SCOPE-GUARD.md) ·
-[журнал](docs/JOURNAL.md) · [отчёт](docs/REPORT.md) · [команды](docs/CLI.md) · [проверка образа](docs/TESTING.md)
+[журнал](docs/JOURNAL.md) · [отчёт](docs/REPORT.md) · [VPN](docs/VPN-LOCK.md) · [doctor](docs/DOCTOR.md) · [команды](docs/CLI.md) · [проверка образа](docs/TESTING.md)
 
 ## Чем отличается от Kali
 
@@ -17,6 +17,7 @@
 | Границы работ | На совести инженера | Файрвол не выпускает трафик мимо согласованных целей: `altushka scope enforce` |
 | Что делалось | История оболочки | Журнал с цепочкой хешей и записи сеансов: `altushka journal` |
 | Отчёт | Вручную | Черновик из журнала одной командой: `altushka report` |
+| Упал VPN | Трафик идёт напрямую | Трафик останавливается: `altushka vpn lock` |
 | Входящие соединения | Открыты | Закрыты; порт под листенер — `altushka port open` |
 | Установка | Шифрование по желанию | Шифрование диска отмечено по умолчанию |
 
@@ -39,11 +40,12 @@ $ altushka engage new acme && altushka engage shell acme
 | Проекты заказчиков | `altushka engage new / open / shell / close / list`: хранилище gocryptfs на проект, оболочка с записью сеанса |
 | Контроль границ работ | `altushka scope add / check / enforce / release`: исходящий трафик только к целям проекта (nftables) |
 | Журнал действий | `altushka journal show / note / verify`: команды с кодами выхода, цепочка хешей SHA-256 |
+| Только через VPN | `altushka vpn lock / unlock / status`: упал туннель — трафик не уходит в открытую сеть (nftables) |
 | Черновик отчёта | `altushka report`: границы работ, заметки, хронология команд, проверка записей сеансов, находки с SHA-256 |
 | Профили инструментов | `altushka profile list / show / install / remove`: pentest, web, wireless, reverse, dfir, blue, cloud, report (метапакеты `kali-tools-*`) |
 | Защита по умолчанию | ufw (входящие закрыты), sysctl-hardening, AppArmor, автоблокировка экрана через 10 минут, случайный MAC при сканировании Wi-Fi, запрет root по SSH, отключены dccp/rds/tipc/FireWire |
 | Порт под листенер | `sudo altushka port open 4444` / `sudo altushka port close 4444` |
-| Диагностика | `altushka doctor` проверяет файрвол, параметры ядра, AppArmor, шифрование диска, SSH, репозиторий |
+| Диагностика | `altushka doctor`: защита по умолчанию, забытые листенеры, секреты в истории команд, открытые проекты |
 | Обновление | `sudo altushka update` (apt full-upgrade из kali-rolling) |
 
 Версия дистрибутива хранится в `/etc/altushka-release` и в `branding.desc` установщика (тест следит, что они совпадают).

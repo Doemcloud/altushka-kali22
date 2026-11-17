@@ -19,6 +19,7 @@ Presentation {
             "Каждому заказчику — свой зашифрованный проект: altushka engage new ИМЯ",
             "Трафик только к согласованным целям: altushka scope enforce",
             "Черновик отчёта из журнала проекта: altushka report",
+            "Упал VPN — трафик не уходит в обход: altushka vpn lock",
             "Входящие соединения закрыты. Порт под листенер: sudo altushka port open 4444",
             "Проверить защиту системы: altushka doctor"
         ]

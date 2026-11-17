@@ -87,7 +87,7 @@ def demo_scenes(sandbox: Path) -> dict[str, list[str]]:
         mock.patch.object(system, "run", fake_run),
         mock.patch.object(os.path, "ismount", lambda path: str(path) in mounted),
         mock.patch.object(journal, "now", lambda: next(clock)),
-        mock.patch.object(scope, "resolve", lambda name: ["203.0.113.40"]),
+        mock.patch.object(scope, "resolve", lambda name: {"vpn.acme.example": ["198.51.100.7"]}.get(name, ["203.0.113.40"])),
     )
     with contextlib.ExitStack() as stack:
         for patch in patches:
@@ -115,7 +115,41 @@ def demo_scenes(sandbox: Path) -> dict[str, list[str]]:
         file.write_text(file.read_text(encoding="utf-8").replace('"exit": 255', '"exit": 0'), encoding="utf-8")
         scenes["example-journal"] += ["", "# кто-то исправил в файле журнала код выхода hydra с 255 на 0",
                                       *call("journal", "verify")]
+        scenes["example-vpn"] = (call("vpn", "lock", "vpn.acme.example") + [""] + call("vpn", "status") + [""]
+                                 + call("scope", "enforce"))
+        prepare_doctor(sandbox, home)
+        stack.enter_context(mock.patch.object(system, "capture", fake_capture))
+        scenes["example-doctor"] = call("doctor")
     return scenes
+
+
+def prepare_doctor(sandbox: Path, home: Path) -> None:
+    """Система для примера `altushka doctor`: защита включена, но есть что исправить."""
+    chroot = Path(__file__).resolve().parent.parent / LIB.parents[2]
+    files = {
+        "etc/ufw/ufw.conf": "ENABLED=yes\n",
+        "sys/module/apparmor/parameters/enabled": "Y\n",
+        "etc/apt/sources.list": "deb http://http.kali.org/kali kali-rolling main non-free non-free-firmware contrib\n",
+        # слушает 0.0.0.0:4444 — забытый листенер
+        "proc/net/tcp": "  sl  local_address rem_address   st\n   0: 00000000:115C 00000000:0000 0A 0\n",
+    }
+    sysctl = "etc/sysctl.d/60-altushka-hardening.conf"
+    files[sysctl] = (chroot / sysctl).read_text()
+    for line in files[sysctl].splitlines():
+        if "=" in line and not line.startswith("#"):
+            key, value = (part.strip() for part in line.split("=", 1))
+            files["proc/sys/" + key.replace(".", "/")] = value + "\n"
+    for name, text in files.items():
+        (sandbox / name).parent.mkdir(parents=True, exist_ok=True)
+        (sandbox / name).write_text(text)
+    (home / ".zsh_history").write_text(": 1794888000:0;nmap -sV 10.10.20.15\n: 1794888060:0;mysql -u root -pWinter2026 crm\n")
+
+
+def fake_capture(cmd: list[str]) -> tuple[int, str]:
+    """Ответы системных команд для примера doctor: диск зашифрован, SSH остановлен."""
+    if cmd[0] == "lsblk":
+        return 0, "disk\npart\ncrypt\n"
+    return 3, ""
 
 
 def svg_size(file: Path) -> tuple[int, int]:
@@ -134,7 +168,8 @@ def build(root: Path) -> list[Path]:
         created.append(target)
     with tempfile.TemporaryDirectory() as tmp:
         for name, lines in demo_scenes(Path(tmp) / "sandbox").items():
-            svg, width, height = terminal_svg("kali@altushka: ~/engagements/acme", lines,
+            title = "kali@altushka: ~" if name == "example-doctor" else "kali@altushka: ~/engagements/acme"
+            svg, width, height = terminal_svg(title, lines,
                                               comments=name != "example-report")
             source = Path(tmp) / f"{name}.svg"
             source.write_text(svg, encoding="utf-8")

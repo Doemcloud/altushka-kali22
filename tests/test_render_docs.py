@@ -26,7 +26,17 @@ def test_terminal_svg_is_valid_and_escapes_text():
 
 def test_demo_scenes_use_real_cli_output(tmp_path):
     scenes = render_docs.demo_scenes(tmp_path / "sandbox")
-    assert set(scenes) == {"example-engage", "example-scope", "example-journal", "example-report"}
+    assert set(scenes) == {"example-engage", "example-scope", "example-journal", "example-report", "example-vpn",
+                           "example-doctor"}
+    assert "Серверы VPN: 198.51.100.7" in scenes["example-vpn"]
+    assert any("сервер VPN тоже разрешён (198.51.100.7)" in line for line in scenes["example-vpn"])
+    doctor = scenes["example-doctor"]
+    assert doctor[0] == "$ altushka doctor"
+    assert "[OK] Файрвол ufw: включён" in doctor and "[OK] Параметры ядра: применены" in doctor
+    assert any(line.startswith("[!!] Слушающие порты: слушают 4444/tcp") for line in doctor)
+    assert any("~/.zsh_history:2 (пароль в аргументе -p)" in line for line in doctor)
+    assert not any("Winter2026" in line for line in doctor)
+    assert any(line.startswith("[!!] Проекты заказчиков: открыты: acme") for line in doctor)
     assert scenes["example-report"][0] == "$ altushka report"
     assert "# Отчёт по проекту «acme» — черновик" in scenes["example-report"]
     version = (REPO / "config/variant-altushka/includes.chroot/etc/altushka-release").read_text().strip()
@@ -40,6 +50,11 @@ def test_demo_scenes_use_real_cli_output(tmp_path):
     assert not any(str(tmp_path) in line for lines in scenes.values() for line in lines)
 
 
+def test_fake_capture():
+    assert render_docs.fake_capture(["lsblk", "-rno", "TYPE"]) == (0, "disk\npart\ncrypt\n")
+    assert render_docs.fake_capture(["systemctl", "is-active", "ssh"]) == (3, "")
+
+
 def test_svg_size_keeps_proportions():
     assert render_docs.svg_size(REPO / "docs/images/src/workspace.svg") == (1200, 600)
 
@@ -51,7 +66,8 @@ def test_build_and_main_render_every_image(tmp_path, capsys):
     assert render_docs.main(["render_docs.py", str(tmp_path)]) == 0
     printed = capsys.readouterr().out.splitlines()
     assert printed == ["docs/images/one.png", "docs/images/example-engage.png", "docs/images/example-scope.png",
-                       "docs/images/example-journal.png", "docs/images/example-report.png"]
+                       "docs/images/example-journal.png", "docs/images/example-report.png",
+                       "docs/images/example-vpn.png", "docs/images/example-doctor.png"]
     with Image.open(tmp_path / "docs/images/one.png") as img:
         assert img.size == (1200, 300)
 

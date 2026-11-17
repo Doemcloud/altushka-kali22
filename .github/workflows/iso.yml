@@ -59,6 +59,7 @@ jobs:
           sudo mount -o loop,ro /mnt/iso/live/filesystem.squashfs /mnt/rootfs
           python3 -m pip install --user pyyaml
           sudo env "PATH=$PATH" "PYTHONPATH=$(python3 -m site --user-site)" python3 tools/check_image.py /mnt/rootfs | tee check.log
+          if [ -d /mnt/iso/install ]; then echo "!! в образе остался штатный установщик Kali"; else echo "Штатного установщика Kali в образе нет"; fi | tee -a check.log
           sudo chroot /mnt/rootfs /usr/bin/altushka version | tee -a check.log
           sudo chroot /mnt/rootfs /usr/bin/altushka profile list | tee -a check.log
           sudo chroot /mnt/rootfs /usr/bin/altushka engage list | tee -a check.log

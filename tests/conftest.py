@@ -1,5 +1,6 @@
 import os
 import shlex
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -40,3 +41,15 @@ def stubs(tmp_path):
     make.calls = calls
     make.path = f"{bindir}:{SYSTEM_PATH}"
     return make
+
+
+def in_netns(script: str, stdin_text: str):
+    """Выполняет sh-скрипт в отдельном сетевом пространстве имён; None, если на это нет прав."""
+    if shutil.which("nft") is None or shutil.which("unshare") is None:
+        return None
+    prefix = [] if os.geteuid() == 0 else ["sudo", "-n"]
+    probe = subprocess.run([*prefix, "unshare", "-n", "true"], capture_output=True)
+    if probe.returncode != 0:
+        return None
+    return subprocess.run([*prefix, "unshare", "-n", "sh", "-ec", script], input=stdin_text,
+                          capture_output=True, text=True)

@@ -165,11 +165,20 @@ def enforce(work: Path) -> int:
             print(f"Внимание: {target} не разрешается в адрес и останется недоступен")
     if not allowed:
         raise system.AltushkaError("в границах нет ни одного адреса: сначала altushka scope add ЦЕЛЬ")
+    from . import vpn  # здесь, а не наверху: vpn сам импортирует scope
+
+    tunnel = [address for address in vpn.servers() if address not in allowed]
+    if tunnel:
+        print(f"Включён режим «только через VPN»: сервер VPN тоже разрешён ({', '.join(tunnel)})")
+        allowed += tunnel
     dns = nameservers()
     code = system.run(system.privileged(["nft", "-f", "-"]), stdin_text=ruleset(allowed, dns))
     if code == 0:
         marker().write_text(str(work) + "\n")
-        journal.append(work, "scope-enforce", {"targets": targets, "resolved": resolved, "dns": dns})
+        record = {"targets": targets, "resolved": resolved, "dns": dns}
+        if tunnel:
+            record["vpn"] = tunnel
+        journal.append(work, "scope-enforce", record)
         print(f"Контроль границ включён: исходящие соединения разрешены только к {len(targets)} целям проекта")
     return code
 

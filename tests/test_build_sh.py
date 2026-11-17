@@ -14,6 +14,15 @@ def git(*args, cwd=None):
     )
 
 
+AUTO_CONFIG = """#!/bin/sh
+lb config noauto \\
+    --debian-installer live \\
+    --debian-installer-gui true \\
+    --debian-installer-distribution kali-rolling \\
+    "${@}"
+"""
+
+
 @pytest.fixture
 def upstream_repo(tmp_path):
     """Поддельный live-build-config: build.sh записывает свои аргументы."""
@@ -22,6 +31,8 @@ def upstream_repo(tmp_path):
     (repo / "kali-config/common/bootloaders/isolinux/splash.png").write_bytes(b"old")
     (repo / "kali-config/common/includes.binary/isolinux").mkdir(parents=True)
     (repo / "kali-config/common/includes.binary/isolinux/splash.png").write_bytes(b"old")
+    (repo / "auto").mkdir()
+    (repo / "auto/config").write_text(AUTO_CONFIG)
     script = repo / "build.sh"
     script.write_text('#!/bin/sh\necho "$@" > args.txt\n')
     script.chmod(0o755)
@@ -107,6 +118,7 @@ def test_main_runs_upstream_build_with_variant(tmp_path, upstream_repo, stubs):
     assert r.returncode == 0, r.stderr
     assert (workdir / "args.txt").read_text().split() == ["--variant", "altushka", "--arch", "amd64"]
     assert (workdir / "kali-config/variant-altushka").is_dir()
+    assert "--debian-installer none" in (workdir / "auto/config").read_text()
     splash = workdir / "kali-config/common/bootloaders/isolinux/splash.png"
     assert splash.read_bytes() == (REPO / "assets/build/splash.png").read_bytes()
 
@@ -123,3 +135,37 @@ def test_main_stops_without_live_build(tmp_path):
                        env={"PATH": SYSTEM_PATH})
     assert r.returncode == 1
     assert "lb" in r.stderr
+
+
+def test_disable_debian_installer_rewrites_only_the_mode(tmp_path):
+    (tmp_path / "auto").mkdir()
+    config = tmp_path / "auto/config"
+    config.write_text(AUTO_CONFIG.replace("--debian-installer live", '--debian-installer "live"'))
+    r = run_bash(BUILD, f'disable_debian_installer "{tmp_path}"')
+    assert r.returncode == 0, r.stderr
+    assert "штатный установщик Kali отключён" in r.stdout
+    text = config.read_text()
+    assert "--debian-installer none \\" in text
+    assert "--debian-installer-gui true" in text and "--debian-installer-distribution kali-rolling" in text
+
+
+@pytest.mark.parametrize("content,message", [(None, "нет "), ("lb config noauto\n", "нет --debian-installer")])
+def test_disable_debian_installer_warns(tmp_path, content, message):
+    if content is not None:
+        (tmp_path / "auto").mkdir()
+        (tmp_path / "auto/config").write_text(content)
+    r = run_bash(BUILD, f'disable_debian_installer "{tmp_path}"')
+    assert r.returncode == 0
+    assert message in r.stderr
+
+
+def test_fetch_upstream_discards_own_edits_before_pull(tmp_path, upstream_repo):
+    dest = tmp_path / "clone"
+    assert run_bash(BUILD, f'fetch_upstream "{dest}" "{upstream_repo}"').returncode == 0
+    (dest / "auto/config").write_text("наша правка")
+    (upstream_repo / "NEW").write_text("x")
+    git("add", "-A", cwd=upstream_repo)
+    git("commit", "-qm", "more", cwd=upstream_repo)
+    r = run_bash(BUILD, f'fetch_upstream "{dest}" "{upstream_repo}"')
+    assert r.returncode == 0, r.stderr
+    assert (dest / "NEW").is_file() and (dest / "auto/config").read_text() == AUTO_CONFIG

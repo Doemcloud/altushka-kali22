@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from . import doctor, engage, firewall, installer, journal, profiles, report, scope, system, welcome
+from . import doctor, engage, firewall, installer, journal, profiles, report, scope, system, vpn, welcome
 
 
 def update() -> int:
@@ -65,7 +65,20 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("report", help="черновик отчёта по проекту в Markdown")
     r.add_argument("-e", "--engagement", metavar="ИМЯ", help="проект (по умолчанию — текущая оболочка проекта)")
     r.add_argument("--stdout", action="store_true", help="напечатать, а не сохранять в reports/")
+
+    v = sub.add_parser("vpn", help="режим «только через VPN»").add_subparsers(dest="action", required=True)
+    lock = v.add_parser("lock", help="выпускать трафик только через туннель VPN")
+    lock.add_argument("servers", nargs="*", metavar="СЕРВЕР", help="адрес или домен сервера VPN (по умолчанию — из WireGuard)")
+    lock.add_argument("--allow-lan", action="store_true", help="разрешить локальную сеть (принтер, NAS)")
+    v.add_parser("unlock", help="выключить режим")
+    v.add_parser("status", help="включён ли режим; код 0 — да, 1 — нет")
     return parser
+
+
+def run_vpn(args: argparse.Namespace) -> int:
+    if args.action == "lock":
+        return vpn.lock(args.servers, args.allow_lan)
+    return vpn.unlock() if args.action == "unlock" else vpn.print_status()
 
 
 def run_report(args: argparse.Namespace) -> int:
@@ -145,6 +158,8 @@ def dispatch(args: argparse.Namespace) -> int:
         return run_journal(args)
     if args.command == "report":
         return run_report(args)
+    if args.command == "vpn":
+        return run_vpn(args)
     if args.action == "list":
         profiles.print_list()
         return 0

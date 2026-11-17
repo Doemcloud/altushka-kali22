@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import CHROOT
+from conftest import CHROOT, in_netns
 
 sys.path.insert(0, str(CHROOT / "usr/lib/altushka-kali"))
 from altushka import cli, engage, journal, scope, system  # noqa: E402
@@ -255,18 +255,6 @@ def test_ruleset_is_valid_nftables(allowed, dns):
     if result.returncode != 0 and ("sudo" in result.stderr or "not permitted" in result.stderr):
         pytest.skip(f"нет прав для nft: {result.stderr.strip()}")
     assert result.returncode == 0, result.stderr
-
-
-def in_netns(script: str, stdin_text: str):
-    """Выполняет sh-скрипт в отдельном сетевом пространстве имён; None, если на это нет прав."""
-    if shutil.which("nft") is None or shutil.which("unshare") is None:
-        return None
-    prefix = [] if os.geteuid() == 0 else ["sudo", "-n"]
-    probe = subprocess.run([*prefix, "unshare", "-n", "true"], capture_output=True)
-    if probe.returncode != 0:
-        return None
-    return subprocess.run([*prefix, "unshare", "-n", "sh", "-ec", script], input=stdin_text,
-                          capture_output=True, text=True)
 
 
 def test_ruleset_loads_reloads_and_deletes_in_kernel():

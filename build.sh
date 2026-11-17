@@ -43,6 +43,8 @@ fetch_upstream() {
     local dir=$1 url=$2
     if [[ -d $dir/.git ]]; then
         log "обновляю $dir"
+        # Клон — рабочая копия сборки: свои правки (заставка, auto/config) сбрасываем и накладываем заново.
+        git -C "$dir" reset --hard --quiet
         git -C "$dir" pull --ff-only --quiet
     else
         log "клонирую $url"
@@ -72,6 +74,23 @@ install_splash() {
     fi
 }
 
+# Штатный текстовый установщик Kali (debian-installer) не нужен: устанавливает наш Calamares
+# с шифрованием по умолчанию. Без него из меню загрузки уходят пункты «Start installer».
+disable_debian_installer() {
+    local config=$1/auto/config count
+    if [[ ! -f $config ]]; then
+        echo "[altushka] предупреждение: нет $config, штатный установщик Kali останется" >&2
+        return 0
+    fi
+    count=$(grep -cE -- '--debian-installer[[:space:]]+"?[a-z]+"?' "$config" || true)
+    if ((count == 0)); then
+        echo "[altushka] предупреждение: в auto/config нет --debian-installer, штатный установщик Kali может остаться" >&2
+        return 0
+    fi
+    sed -i -E 's/--debian-installer[[:space:]]+"?[a-z]+"?/--debian-installer none/' "$config"
+    log "штатный установщик Kali отключён"
+}
+
 main() {
     local workdir=$PROJECT_DIR/work/live-build-config
     local args=()
@@ -97,6 +116,7 @@ main() {
     fetch_upstream "$workdir" "$UPSTREAM_URL"
     install_variant "$PROJECT_DIR" "$workdir"
     install_splash "$PROJECT_DIR/assets/build/splash.png" "$workdir"
+    disable_debian_installer "$workdir"
 
     log "запускаю сборку варианта $VARIANT (долго; build.sh Kali попросит sudo)"
     cd "$workdir"
