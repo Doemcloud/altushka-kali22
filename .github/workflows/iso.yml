@@ -9,13 +9,13 @@ on:
         type: choice
         options: [test, full]
         default: test
-      upload_iso:
-        description: "Сохранить ISO как артефакт (несколько ГБ из квоты хранилища)"
+      release:
+        description: "Выложить ISO в релиз (частями меньше 2 ГиБ, с SHA256SUMS)"
         type: boolean
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -120,11 +120,22 @@ jobs:
             serial.log
           retention-days: 7
 
-      - name: Upload ISO
-        if: inputs.upload_iso
-        uses: actions/upload-artifact@v4
-        with:
-          name: altushka-kali-iso
-          path: ${{ env.ISO }}
-          retention-days: 3
-          compression-level: 0
+      # Артефакты в приватном репозитории ограничены квотой хранилища, поэтому образ идёт в релиз.
+      - name: Publish ISO to a release
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          VERSION=$(cat config/variant-altushka/includes.chroot/etc/altushka-release)
+          NAME="altushka-kali-$VERSION-${{ inputs.toolset }}-amd64.iso"
+          TAG="v$VERSION-${{ inputs.toolset }}.$GITHUB_RUN_NUMBER"
+          mkdir release
+          echo "$(sha256sum "$ISO" | cut -d' ' -f1)  $NAME" > release/SHA256SUMS
+          split -b 1900M -d -a 2 "$ISO" "release/$NAME.part"
+          (cd release && sha256sum "$NAME".part* >> SHA256SUMS)
+          python3 tools/release_notes.py release "$VERSION" "${{ inputs.toolset }}" "$GITHUB_SHA" > release-notes.md
+          ls -la release
+          gh release create "$TAG" release/* --prerelease --target "$GITHUB_SHA" \
+            --title "Altushka-kali $VERSION (${{ inputs.toolset }}, сборка $GITHUB_RUN_NUMBER)" \
+            --notes-file release-notes.md

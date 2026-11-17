@@ -6,6 +6,8 @@
 
 ![Меню загрузки](docs/images/vm-boot-menu.jpg)
 
+**Установка:** образы в разделе Releases, инструкция — [docs/INSTALL.md](docs/INSTALL.md)
+
 **Документация:** [docs/](docs/README.md) · [проекты](docs/ENGAGEMENTS.md) · [границы работ](docs/SCOPE-GUARD.md) ·
 [журнал](docs/JOURNAL.md) · [отчёт](docs/REPORT.md) · [VPN](docs/VPN-LOCK.md) · [doctor](docs/DOCTOR.md) · [команды](docs/CLI.md) · [проверка образа](docs/TESTING.md)
 
