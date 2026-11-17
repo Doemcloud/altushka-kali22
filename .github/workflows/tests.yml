@@ -18,4 +18,4 @@ jobs:
           sudo apt-get install -y librsvg2-bin fonts-dejavu-core zsh nftables gocryptfs fuse3 iproute2
           python3 -m pip install --user pytest pillow pyyaml
       - name: Run tests
-        run: python3 -m pytest -q tests
+        run: python3 -m pytest -q -rs tests
