@@ -60,7 +60,9 @@ $ altushka engage new acme && altushka engage shell acme
 |---|---|
 | ![Экран загрузки](docs/images/vm-boot-splash.jpg) | ![Установщик](docs/images/vm-installer.jpg) |
 
-![Рабочий стол и altushka doctor](docs/images/vm-doctor.jpg)
+| Первый вход: предложение установить | `altushka doctor` |
+|---|---|
+| ![Приветствие](docs/images/vm-welcome.jpg) | ![altushka doctor](docs/images/vm-doctor.jpg) |
 
 ## Что меняется
 
