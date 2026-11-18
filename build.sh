@@ -91,6 +91,18 @@ disable_debian_installer() {
     log "штатный установщик Kali отключён"
 }
 
+# Заголовок и пункты меню загрузки live-образа: «Kali Linux live …» → «Altushka-kali live …».
+rename_boot_menu() {
+    local dir=$1/kali-config/common files
+    mapfile -t files < <(grep -rlI "Kali Linux live" "$dir" 2>/dev/null || true)
+    if ((${#files[@]} == 0)); then
+        echo "[altushka] предупреждение: в меню загрузки не найдено «Kali Linux live», заголовок не изменён" >&2
+        return 0
+    fi
+    sed -i 's/Kali Linux live/Altushka-kali live/g' "${files[@]}"
+    log "меню загрузки переименовано: ${#files[@]} файл(ов)"
+}
+
 main() {
     local workdir=$PROJECT_DIR/work/live-build-config
     local args=()
@@ -117,6 +129,7 @@ main() {
     install_variant "$PROJECT_DIR" "$workdir"
     install_splash "$PROJECT_DIR/assets/build/splash.png" "$workdir"
     disable_debian_installer "$workdir"
+    rename_boot_menu "$workdir"
 
     log "запускаю сборку варианта $VARIANT (долго; build.sh Kali попросит sudo)"
     cd "$workdir"

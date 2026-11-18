@@ -3,11 +3,14 @@ import configparser
 import json
 import re
 import subprocess
+import sys
 
 import pytest
 from PIL import Image
 
 from conftest import CHROOT, OVERLAY, REPO
+
+sys.path.insert(0, str(REPO / "tools"))
 
 COLOR_GROUPS = ["Button", "Complementary", "Header", "Selection", "Tooltip", "View", "Window"]
 COLOR_KEYS = [
@@ -122,3 +125,10 @@ def test_svg_linked_images_exist():
             assert (src / href).is_file(), (svg.name, href)
     with Image.open(src / "mascot.png") as img:
         assert img.width == img.height  # портрет под круглую рамку
+
+
+def test_icon_in_every_size():
+    import render_assets
+    for size in render_assets.ICON_SIZES:
+        with Image.open(CHROOT / f"usr/share/icons/hicolor/{size}x{size}/apps/altushka-kali.png") as img:
+            assert img.size == (size, size)

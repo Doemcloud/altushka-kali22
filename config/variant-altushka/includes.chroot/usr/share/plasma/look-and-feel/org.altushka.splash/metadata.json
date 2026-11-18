@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Altushka-kali"
+            }
+        ],
+        "Description": "Altushka-kali login splash",
+        "Id": "org.altushka.splash",
+        "License": "GPL-2.0-or-later",
+        "Name": "Altushka splash",
+        "Version": "1.0"
+    }
+}

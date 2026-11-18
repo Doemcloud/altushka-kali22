@@ -71,7 +71,22 @@ disable_kde_welcome() {
     fi
 }
 
+# Значки добавлены и подменены файлами, а не пакетами, поэтому кеши тем значков обновляем сами.
+update_icon_cache() {
+    local index theme
+    if ! command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        echo "W: gtk-update-icon-cache не найден, кеш значков не обновлён" >&2
+        return 0
+    fi
+    for index in "$ROOT"/usr/share/icons/*/index.theme; do
+        [[ -f $index ]] || continue
+        theme=$(dirname "$index")
+        gtk-update-icon-cache -f -q "$theme" || echo "W: кеш значков $(basename "$theme") не обновлён" >&2
+    done
+}
+
 main() {
+    update_icon_cache
     brand_os_release
     brand_sddm
     set_plymouth_theme

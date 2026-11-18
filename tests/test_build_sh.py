@@ -169,3 +169,25 @@ def test_fetch_upstream_discards_own_edits_before_pull(tmp_path, upstream_repo):
     r = run_bash(BUILD, f'fetch_upstream "{dest}" "{upstream_repo}"')
     assert r.returncode == 0, r.stderr
     assert (dest / "NEW").is_file() and (dest / "auto/config").read_text() == AUTO_CONFIG
+
+
+def test_rename_boot_menu(tmp_path):
+    menus = tmp_path / "kali-config/common/bootloaders"
+    (menus / "grub-pc").mkdir(parents=True)
+    (menus / "isolinux").mkdir(parents=True)
+    (menus / "grub-pc/config.cfg").write_text('set title="Kali Linux live menu (UEFI mode)"\n')
+    (menus / "isolinux/menu.cfg").write_text("MENU TITLE Kali Linux live menu (BIOS mode)\nLABEL Kali Linux live\n")
+    (menus / "isolinux/splash.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00 Kali Linux live")  # картинки не трогаются
+    r = run_bash(BUILD, f'rename_boot_menu "{tmp_path}"')
+    assert r.returncode == 0, r.stderr
+    assert "2 файл" in r.stdout
+    assert (menus / "isolinux/menu.cfg").read_text() == ("MENU TITLE Altushka-kali live menu (BIOS mode)\n"
+                                                         "LABEL Altushka-kali live\n")
+    assert "Altushka-kali live menu (UEFI mode)" in (menus / "grub-pc/config.cfg").read_text()
+    assert (menus / "isolinux/splash.png").read_bytes() == b"\x89PNG\r\n\x1a\n\x00 Kali Linux live"
+
+
+def test_rename_boot_menu_warns_when_nothing_found(tmp_path):
+    (tmp_path / "kali-config/common").mkdir(parents=True)
+    r = run_bash(BUILD, f'rename_boot_menu "{tmp_path}"')
+    assert r.returncode == 0 and "заголовок не изменён" in r.stderr

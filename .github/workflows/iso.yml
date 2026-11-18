@@ -60,6 +60,10 @@ jobs:
           python3 -m pip install --user pyyaml
           sudo env "PATH=$PATH" "PYTHONPATH=$(python3 -m site --user-site)" python3 tools/check_image.py /mnt/rootfs | tee check.log
           if [ -d /mnt/iso/install ]; then echo "!! в образе остался штатный установщик Kali"; else echo "Штатного установщика Kali в образе нет"; fi | tee -a check.log
+          echo "Картинки с kali в имени (для ручного просмотра):" | tee -a check.log
+          find /mnt/rootfs/usr/share -iname '*kali*' \( -name '*.png' -o -name '*.svg' -o -name '*.jpg' \) \
+            -not -path '*/kali-menu/*' | sed 's|/mnt/rootfs||' | grep -viE 'kali-(info|vuln|web|data|pass|wire|reverse|exploit|sniff|post|forensic|report|social|hardware|identify|protect|detect|respond|recover)' \
+            | head -n 60 | tee -a check.log
           sudo chroot /mnt/rootfs /usr/bin/altushka version | tee -a check.log
           sudo chroot /mnt/rootfs /usr/bin/altushka profile list | tee -a check.log
           sudo chroot /mnt/rootfs /usr/bin/altushka engage list | tee -a check.log
@@ -92,6 +96,8 @@ jobs:
           sleep 8;   shot 07-doctor
           for key in a l t u s h k a spc i n s t a l l ret; do mon "sendkey $key"; done
           sleep 30;  shot 08-installer
+          mon "sendkey meta_l-l"
+          sleep 6;   shot 09-lockscreen
           mon "quit"
           sudo chmod a+r serial.log
 

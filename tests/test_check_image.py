@@ -97,3 +97,12 @@ def test_check_kde_welcome_new_module_name(image):
     (kded / "kded_plasma_welcome.so").write_text("")
     (kded / "kded_other.so").write_text("")
     assert check_image.check_kde_welcome(image) == ["KDE Welcome Center не отключён: kded_plasma_welcome.so"]
+
+
+def test_check_kali_logos(image):
+    logo = image / "usr/share/pixmaps/kali-logo.png"
+    logo.parent.mkdir(parents=True)
+    logo.write_bytes(b"dragon")
+    assert check_image.check_kali_logos(image) == ["остался логотип Kali: /usr/share/pixmaps/kali-logo.png"]
+    (image / "usr/share/pixmaps/kali-logo.png.kali").write_bytes(b"dragon")
+    assert check_image.check_kali_logos(image) == []

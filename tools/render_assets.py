@@ -16,6 +16,9 @@ WALLPAPER_DIR = CHROOT / "usr/share/wallpapers/Altushka/contents"
 PLYMOUTH_DIR = CHROOT / "usr/share/plymouth/themes/altushka"
 INSTALLER_DIR = CHROOT / "etc/calamares/branding/altushka"
 
+# Значок системы и кнопки меню приложений: панель KDE берёт мелкие размеры, «О системе» — крупные.
+ICON_SIZES = (16, 22, 24, 32, 48, 64, 128, 256, 512)
+
 # (исходник, назначение, ширина, высота)
 SVG_TARGETS = [
     ("wallpaper.svg", WALLPAPER_DIR / "images/1920x1080.png", 1920, 1080),
@@ -23,8 +26,10 @@ SVG_TARGETS = [
     ("wallpaper.svg", WALLPAPER_DIR / "images/3840x2160.png", 3840, 2160),
     ("wallpaper.svg", WALLPAPER_DIR / "screenshot.png", 400, 225),
     ("logo.svg", PLYMOUTH_DIR / "logo.png", 256, 256),
-    ("logo.svg", CHROOT / "usr/share/icons/hicolor/256x256/apps/altushka-kali.png", 256, 256),
+    *[("logo.svg", CHROOT / f"usr/share/icons/hicolor/{size}x{size}/apps/altushka-kali.png", size, size)
+      for size in ICON_SIZES],
     ("splash.svg", Path("assets/build/splash.png"), 640, 480),
+    ("logo.svg", CHROOT / "usr/share/plasma/look-and-feel/org.altushka.splash/contents/splash/images/logo.png", 440, 440),
     ("logo.svg", INSTALLER_DIR / "logo.png", 256, 256),
     ("wallpaper.svg", INSTALLER_DIR / "welcome.png", 960, 540),
 ]

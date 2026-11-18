@@ -20,6 +20,25 @@ kwrite() {
     return 1
 }
 
+# Значок кнопки меню приложений на панели: у Kali там дракон, у нас — маскот.
+# Скрипт Plasma меняет его у всех меню-лаунчеров на всех панелях, не трогая остальные настройки.
+LAUNCHER_ICON=altushka-kali
+LAUNCHER_SCRIPT="var types = ['org.kde.plasma.kickoff', 'org.kde.plasma.kicker', 'org.kde.plasma.kickerdash'];
+panels().forEach(function (panel) {
+    panel.widgets().forEach(function (widget) {
+        if (types.indexOf(widget.type) >= 0) {
+            widget.currentConfigGroup = ['General'];
+            widget.writeConfig('icon', '$LAUNCHER_ICON');
+            widget.reloadConfig();
+        }
+    });
+});"
+
+set_launcher_icon() {
+    dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell \
+        org.kde.PlasmaShell.evaluateScript "string:$LAUNCHER_SCRIPT" >/dev/null
+}
+
 # Обои требуют запущенного plasmashell, поэтому их ошибка = «повторить позже».
 # Цвета и профиль Konsole от plasmashell не зависят: их сбой только логируем.
 apply_theme() {
@@ -28,6 +47,7 @@ apply_theme() {
         echo "altushka-firstrun: цветовая схема не применена" >&2
     kwrite --file konsolerc --group "Desktop Entry" --key DefaultProfile Altushka.profile ||
         echo "altushka-firstrun: профиль Konsole не назначен" >&2
+    set_launcher_icon || echo "altushka-firstrun: значок меню приложений не заменён" >&2
     return 0
 }
 

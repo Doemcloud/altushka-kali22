@@ -75,12 +75,16 @@ def test_set_plymouth_theme_without_plymouth_warns():
 
 def test_main_applies_everything(root, stubs):
     stubs("plymouth-set-default-theme")
+    stubs("gtk-update-icon-cache")
+    (root / "usr/share/icons/hicolor").mkdir(parents=True)
+    (root / "usr/share/icons/hicolor/index.theme").write_text("[Icon Theme]\n")
     (root / "usr/share/sddm/themes/breeze").mkdir(parents=True)
     r = run_bash(BRANDING, "main", {"ROOT": str(root), "PATH": stubs.path})
     assert r.returncode == 0, r.stderr
     assert "Altushka-kali" in (root / "usr/lib/os-release").read_text()
     assert (root / "usr/share/sddm/themes/breeze/theme.conf.user").is_file()
-    assert stubs.calls() == ["plymouth-set-default-theme altushka"]
+    assert stubs.calls()[0].startswith("gtk-update-icon-cache")
+    assert "plymouth-set-default-theme altushka" in stubs.calls()
 
 
 def test_disable_kde_welcome_diverts_kded_module(root, stubs):
@@ -110,3 +114,30 @@ def test_disable_kde_welcome_matches_both_module_names(root, stubs, name):
     stubs("dpkg-divert")
     assert run_bash(BRANDING, "disable_kde_welcome", {"ROOT": str(root), "PATH": stubs.path}).returncode == 0
     assert len(stubs.calls()) == 1 and name in stubs.calls()[0]
+
+
+def test_update_icon_cache_every_theme(root, stubs):
+    for theme in ("hicolor", "Flat-Remix-Blue-Dark"):
+        (root / "usr/share/icons" / theme).mkdir(parents=True)
+        (root / "usr/share/icons" / theme / "index.theme").write_text("[Icon Theme]\n")
+    (root / "usr/share/icons/default").mkdir()  # без index.theme — не тема значков
+    stubs("gtk-update-icon-cache")
+    assert run_bash(BRANDING, "update_icon_cache", {"ROOT": str(root), "PATH": stubs.path}).returncode == 0
+    assert stubs.calls() == [f"gtk-update-icon-cache -f -q {root}/usr/share/icons/Flat-Remix-Blue-Dark",
+                             f"gtk-update-icon-cache -f -q {root}/usr/share/icons/hicolor"]
+
+
+def test_update_icon_cache_without_tool_warns(root, stubs):
+    import os
+    import shutil
+    os.symlink(shutil.which("bash"), stubs.bindir / "bash")  # в PATH только bash, без gtk-update-icon-cache
+    r = run_bash(BRANDING, "update_icon_cache", {"ROOT": str(root), "PATH": str(stubs.bindir)})
+    assert r.returncode == 0 and "кеш значков не обновлён" in r.stderr
+
+
+def test_update_icon_cache_failure_does_not_stop_build(root, stubs):
+    (root / "usr/share/icons/hicolor").mkdir(parents=True)
+    (root / "usr/share/icons/hicolor/index.theme").write_text("[Icon Theme]\n")
+    stubs("gtk-update-icon-cache", exit_code=1)
+    r = run_bash(BRANDING, "set -e; update_icon_cache; echo дальше", {"ROOT": str(root), "PATH": stubs.path})
+    assert r.returncode == 0 and "дальше" in r.stdout and "кеш значков hicolor не обновлён" in r.stderr

@@ -15,6 +15,7 @@ REQUIRED_PACKAGES = (
     "efibootmgr", "ufw", "apparmor", "plymouth", "fastfetch", "kdialog",
     "gocryptfs", "nftables", "zsh", "wireguard-tools",
 )
+REBRAND = Path("config/variant-altushka/includes.chroot/usr/lib/altushka-kali/rebrand.py")
 WALLPAPER = "/usr/share/wallpapers/Altushka/contents/images/1920x1080.png"
 
 
@@ -78,7 +79,16 @@ def check_kde_welcome(root: Path) -> list[str]:
     return [f"KDE Welcome Center не отключён: {path.name}" for path in active]
 
 
-CHECKS = (check_packages, check_branding, check_firewall, check_installer_modules, check_kde_welcome)
+def check_kali_logos(root: Path) -> list[str]:
+    """Каждый найденный логотип Kali должен быть заменён маскотом (оригинал отведён в ИМЯ.kali)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / REBRAND.parent))
+    import rebrand
+    return [f"остался логотип Kali: /{path.relative_to(root)}" for path in rebrand.candidates(root)
+            if not Path(str(path) + rebrand.DIVERTED).exists()]
+
+
+CHECKS = (check_packages, check_branding, check_firewall, check_installer_modules, check_kde_welcome,
+          check_kali_logos)
 
 
 def main(argv: list[str]) -> int:

@@ -122,7 +122,31 @@ def test_desktop_entries_and_lock_settings():
 def test_hook_runs_branding_and_hardening():
     hook = (OVERLAY / "hooks/live/0900-altushka-branding.hook.chroot").read_text()
     targets = re.findall(r"^(/usr/\S+)$", hook, re.M)
-    assert len(targets) == 2
+    # Логотипы подменяются до branding.sh: он обновляет кеши тем значков уже с маскотом.
+    assert [t.rsplit("/", 1)[1] for t in targets] == ["rebrand.py", "branding.sh", "hardening.sh"]
     for target in targets:
         file = CHROOT / target.lstrip("/")
         assert file.is_file() and file.stat().st_mode & 0o111
+
+
+def test_kde_splash_package_is_wired():
+    cp = configparser.ConfigParser(interpolation=None)
+    cp.optionxform = str
+    cp.read(CHROOT / "etc/xdg/ksplashrc", encoding="utf-8")
+    theme = cp["KSplash"]
+    assert theme["Engine"] == "KSplashQML"
+    package = CHROOT / "usr/share/plasma/look-and-feel" / theme["Theme"]
+    meta = json.loads((package / "metadata.json").read_text())
+    assert meta["KPlugin"]["Id"] == theme["Theme"] and meta["KPackageStructure"] == "Plasma/LookAndFeel"
+    qml = (package / "contents/splash/Splash.qml").read_text()
+    assert "property int stage" in qml
+    for source in re.findall(r'source:\s*"([^"]+)"', qml):
+        with Image.open(package / "contents/splash" / source) as img:
+            assert img.width >= 220
+
+
+def test_lock_screen_uses_our_wallpaper():
+    text = (CHROOT / "etc/xdg/kscreenlockerrc").read_text()
+    image = re.search(r"^Image=file://(\S+)$", text, re.M).group(1)
+    assert (CHROOT / image.lstrip("/")).is_file()
+    assert "WallpaperPlugin=org.kde.image" in text and "Autolock=true" in text
