@@ -64,6 +64,10 @@ $ altushka engage new acme && altushka engage shell acme
 |---|---|
 | ![Приветствие](docs/images/vm-welcome.jpg) | ![altushka doctor](docs/images/vm-doctor.jpg) |
 
+| Экран блокировки |
+|---|
+| ![Экран блокировки](docs/images/vm-lockscreen.jpg) |
+
 ## Что меняется
 
 | Где | Что |
