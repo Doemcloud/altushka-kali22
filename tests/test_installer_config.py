@@ -156,3 +156,16 @@ def test_grub_cryptodisk_enabled_for_grub_install():
     """grub-install отказывается ставиться на зашифрованный диск без GRUB_ENABLE_CRYPTODISK=y (именно y)."""
     text = (CHROOT / "etc/default/grub.d/zz-altushka.cfg").read_text()
     assert re.search(r"^GRUB_ENABLE_CRYPTODISK=y$", text, re.M)
+
+
+def test_target_gets_dev_proc_sys_and_efivars_before_bootloader():
+    """Без этих точек монтирования grub-install в chroot падает: «cannot find a device for /boot/efi»."""
+    settings = load(CALAMARES / "settings.conf")
+    execs = [m for step in settings["sequence"] if "exec" in step for m in step["exec"]]
+    assert execs.index("mount") < execs.index("bootloader")
+    mounts = {m["mountPoint"]: m for m in load(CALAMARES / "modules/mount.conf")["extraMounts"]}
+    assert mounts["/dev"]["options"] == ["bind"]
+    assert mounts["/proc"]["fs"] == "proc" and mounts["/sys"]["fs"] == "sysfs"
+    assert mounts["/run/udev"]["options"] == ["bind"]
+    efivars = mounts["/sys/firmware/efi/efivars"]
+    assert efivars["fs"] == "efivarfs" and efivars["efi"] is True
