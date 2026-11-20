@@ -150,3 +150,9 @@ def test_lock_screen_uses_our_wallpaper():
     image = re.search(r"^Image=file://(\S+)$", text, re.M).group(1)
     assert (CHROOT / image.lstrip("/")).is_file()
     assert "WallpaperPlugin=org.kde.image" in text and "Autolock=true" in text
+
+
+def test_grub_cryptodisk_enabled_for_grub_install():
+    """grub-install отказывается ставиться на зашифрованный диск без GRUB_ENABLE_CRYPTODISK=y (именно y)."""
+    text = (CHROOT / "etc/default/grub.d/zz-altushka.cfg").read_text()
+    assert re.search(r"^GRUB_ENABLE_CRYPTODISK=y$", text, re.M)
