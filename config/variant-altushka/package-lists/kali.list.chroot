@@ -29,3 +29,6 @@ gocryptfs
 nftables
 wireguard-tools
 zsh
+# Метки времени журнала
+openssl
+ca-certificates

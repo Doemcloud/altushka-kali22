@@ -3,7 +3,7 @@
 
 Схемы рисуются из docs/images/src/*.svg. Примеры работы в терминале не нарисованы вручную:
 команды `altushka` выполняются во временной «песочнице», а их настоящий вывод превращается в картинку.
-В песочнице подменены только шифрование, файрвол, DNS и часы.
+В песочнице подменены только шифрование, файрвол, DNS, сервер меток времени и часы.
 
 Запуск:  python3 tools/render_docs.py [корень_репозитория]
 """
@@ -13,6 +13,7 @@ import itertools
 import os
 import sys
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 from xml.sax.saxutils import escape
@@ -55,10 +56,18 @@ def terminal_svg(title: str, lines: list[str], comments: bool = True) -> tuple[s
     return svg, width, height
 
 
+class DemoClock(datetime):
+    """Часы для примера окна работ: вечер вторника, до начала окна."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 11, 17, 21, 15, tzinfo=tz)
+
+
 def demo_scenes(sandbox: Path) -> dict[str, list[str]]:
     """Выполняет настоящие команды altushka в песочнице; возвращает строки терминала по сценам."""
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / LIB))
-    from altushka import cli, engage, journal, scope, system
+    from altushka import cli, engage, journal, scope, seal, system, window
 
     home = sandbox / "home/kali"
     runtime = sandbox / "run"
@@ -87,6 +96,10 @@ def demo_scenes(sandbox: Path) -> dict[str, list[str]]:
         mock.patch.object(system, "run", fake_run),
         mock.patch.object(os.path, "ismount", lambda path: str(path) in mounted),
         mock.patch.object(journal, "now", lambda: next(clock)),
+        mock.patch.object(window, "datetime", DemoClock),
+        mock.patch.object(seal, "post", lambda url, query: b""),
+        mock.patch.object(seal, "verify_token",
+                          lambda token, subject: datetime(2026, 11, 17, 4, 15, 2, tzinfo=timezone.utc)),
         mock.patch.object(scope, "resolve", lambda name: {"vpn.acme.example": ["198.51.100.7"]}.get(name, ["203.0.113.40"])),
     )
     with contextlib.ExitStack() as stack:
@@ -105,6 +118,17 @@ def demo_scenes(sandbox: Path) -> dict[str, list[str]]:
             journal.add_command(work, command, code, None)
         call("journal", "note", "на 10.10.20.15 открыт SSH со слабым паролем")
         scenes["example-journal"] = call("journal", "show") + [""] + call("journal", "verify")
+        scenes["example-trace"] = (
+            call("trace", "add", "file", "10.10.20.15", "/tmp/linpeas.sh")
+            + call("trace", "add", "account", "dc01", "pentest_svc") + call("trace", "clean", "9", "удалён")
+            + [""] + call("trace", "list")
+        )
+        with mock.patch.dict(os.environ):
+            del os.environ[engage.ENV_NAME]
+            scenes["example-trace"] += [""] + call("engage", "close", "acme", "--final")
+        scenes["example-seal"] = call("journal", "seal") + [""] + call("journal", "verify")
+        scenes["example-window"] = (call("scope", "window", "22:00-06:00", "пн-пт") + [""] + call("scope", "enforce"))
+        call("scope", "window", "off")
         saved = call("report")
         draft = sorted((work / "reports").glob("*.md"))[-1]
         body = draft.read_text(encoding="utf-8").splitlines()

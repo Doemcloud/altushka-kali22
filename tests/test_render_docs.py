@@ -27,7 +27,11 @@ def test_terminal_svg_is_valid_and_escapes_text():
 def test_demo_scenes_use_real_cli_output(tmp_path):
     scenes = render_docs.demo_scenes(tmp_path / "sandbox")
     assert set(scenes) == {"example-engage", "example-scope", "example-journal", "example-report", "example-vpn",
-                           "example-doctor"}
+                           "example-doctor", "example-trace", "example-seal", "example-window"}
+    assert "След 9: убрано" in scenes["example-trace"] and "Следов: 2, не убрано: 1" in scenes["example-trace"]
+    assert any("остались следы" in line for line in scenes["example-trace"])
+    assert scenes["example-seal"][-1].endswith("существовали не позже 2026-11-17 04:15:02 UTC")
+    assert "Окно работ: 22:00-06:00 пн,вт,ср,чт,пт, закрыто до 17.11 22:00" in scenes["example-window"]
     assert "Серверы VPN: 198.51.100.7" in scenes["example-vpn"]
     assert any("сервер VPN тоже разрешён (198.51.100.7)" in line for line in scenes["example-vpn"])
     doctor = scenes["example-doctor"]
@@ -66,7 +70,8 @@ def test_build_and_main_render_every_image(tmp_path, capsys):
     assert render_docs.main(["render_docs.py", str(tmp_path)]) == 0
     printed = capsys.readouterr().out.splitlines()
     assert printed == ["docs/images/one.png", "docs/images/example-engage.png", "docs/images/example-scope.png",
-                       "docs/images/example-journal.png", "docs/images/example-report.png",
+                       "docs/images/example-journal.png", "docs/images/example-trace.png",
+                       "docs/images/example-seal.png", "docs/images/example-window.png", "docs/images/example-report.png",
                        "docs/images/example-vpn.png", "docs/images/example-doctor.png"]
     with Image.open(tmp_path / "docs/images/one.png") as img:
         assert img.size == (1200, 300)

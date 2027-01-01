@@ -1,8 +1,9 @@
 """Точка входа команды `altushka`."""
 import argparse
 import sys
+from pathlib import Path
 
-from . import doctor, engage, firewall, installer, journal, profiles, report, scope, system, vpn, welcome
+from . import doctor, engage, firewall, installer, journal, profiles, report, scope, seal, system, trace, vpn, welcome, window
 
 
 def update() -> int:
@@ -37,7 +38,10 @@ def build_parser() -> argparse.ArgumentParser:
     e = sub.add_parser("engage", help="проекты заказчиков в зашифрованных хранилищах").add_subparsers(
         dest="action", required=True)
     e.add_parser("list", help="список проектов")
-    for action, text in (("new", "создать проект"), ("open", "открыть"), ("close", "закрыть и зашифровать"),
+    close = e.add_parser("close", help="закрыть и зашифровать")
+    close.add_argument("name")
+    close.add_argument("--final", action="store_true", help="работы сданы: не закрывать, пока у заказчика есть следы")
+    for action, text in (("new", "создать проект"), ("open", "открыть"),
                          ("shell", "оболочка проекта с журналом команд")):
         e.add_parser(action, help=text).add_argument("name")
 
@@ -47,6 +51,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_parser("list", help="цели проекта")
     for action, text in (("add", "добавить цель"), ("remove", "убрать цель"), ("check", "входит ли цель в границы")):
         s.add_parser(action, help=text).add_argument("target")
+    hours = s.add_parser("window", help="окно работ: часы и дни, когда можно трогать цели")
+    hours.add_argument("hours", nargs="?", metavar="ЧЧ:ММ-ЧЧ:ММ", help="часы по времени компьютера; off — снять ограничение")
+    hours.add_argument("days", nargs="?", default="пн-вс", metavar="ДНИ", help="дни начала окна: пн-пт, сб,вс")
     s.add_parser("enforce", help="выпускать трафик только к целям проекта")
     s.add_parser("release", help="снять ограничение трафика")
 
@@ -56,11 +63,26 @@ def build_parser() -> argparse.ArgumentParser:
     show = j.add_parser("show", help="показать журнал")
     show.add_argument("-n", "--last", type=int, default=0, metavar="N", help="только последние N записей")
     j.add_parser("verify", help="проверить, что журнал не правили")
+    j.add_parser("seal", help="получить метку времени от постороннего сервера").add_argument(
+        "--tsa", default=seal.DEFAULT_TSA, metavar="URL", help=f"сервер меток RFC 3161 (по умолчанию {seal.DEFAULT_TSA})")
     j.add_parser("note", help="добавить заметку").add_argument("text", nargs="+")
     add = j.add_parser("add", help="записать команду (вызывается оболочкой проекта)")
     add.add_argument("--exit", type=int, default=0, dest="exit_code")
     add.add_argument("--started", type=int)
     add.add_argument("text")
+
+    t = sub.add_parser("trace", help="следы у заказчика: что оставлено и что убрано")
+    t.add_argument("-e", "--engagement", metavar="ИМЯ", help="проект (по умолчанию — текущая оболочка проекта)")
+    t = t.add_subparsers(dest="action", required=True)
+    t.add_parser("list", help="все следы; код 0 — неубранных нет, 1 — есть")
+    left = t.add_parser("add", help="отметить след")
+    left.add_argument("kind", choices=trace.KINDS, help=", ".join(f"{key} — {name}" for key, name in trace.KINDS.items()))
+    left.add_argument("host", help="где: адрес или имя узла")
+    left.add_argument("what", nargs="+", help="что: путь, имя учётной записи, изменённая настройка")
+    for action, text, nargs in (("clean", "след убран", "*"), ("keep", "оставлен по договорённости", "+")):
+        done = t.add_parser(action, help=text)
+        done.add_argument("number", type=int, help="номер из trace list")
+        done.add_argument("note", nargs=nargs, help="как убран" if action == "clean" else "причина")
 
     r = sub.add_parser("report", help="черновик отчёта по проекту в Markdown")
     r.add_argument("-e", "--engagement", metavar="ИМЯ", help="проект (по умолчанию — текущая оболочка проекта)")
@@ -95,8 +117,41 @@ def run_engage(args: argparse.Namespace) -> int:
     if args.action == "list":
         engage.print_list()
         return 0
-    actions = {"new": engage.create, "open": engage.open_, "close": engage.close, "shell": engage.shell}
+    if args.action == "close":
+        return engage.close(args.name, args.final)
+    actions = {"new": engage.create, "open": engage.open_, "shell": engage.shell}
     return actions[args.action](args.name)
+
+
+def run_window(args: argparse.Namespace, work: Path) -> int:
+    if args.hours == "off":
+        changed = window.clear(work)
+    elif args.hours is not None:
+        window.save(work, window.parse(args.hours, args.days))
+        changed = True
+    else:
+        changed = False
+    print(window.describe(work))
+    if changed:
+        remind_enforce(work)
+    return 0
+
+
+def remind_enforce(work: Path) -> None:
+    if scope.enforced() == work:
+        print("Контроль границ пока действует по-старому. Обновить правила: altushka scope enforce")
+
+
+def run_trace(args: argparse.Namespace) -> int:
+    work = engage.current(args.engagement)
+    if args.action == "list":
+        return trace.print_list(work)
+    if args.action == "add":
+        print(f"След отмечен под номером {trace.add(work, args.kind, args.host, ' '.join(args.what))}")
+        return 0
+    trace.settle(work, args.number, f"trace-{args.action}", " ".join(args.note))
+    print(f"След {args.number}: {trace.STATES[f'trace-{args.action}']}")
+    return 0
 
 
 def run_scope(args: argparse.Namespace) -> int:
@@ -105,6 +160,8 @@ def run_scope(args: argparse.Namespace) -> int:
     work = engage.current(args.engagement)
     if args.action == "enforce":
         return scope.enforce(work)
+    if args.action == "window":
+        return run_window(args, work)
     if args.action == "list":
         scope.print_list(work)
         return 0
@@ -115,8 +172,8 @@ def run_scope(args: argparse.Namespace) -> int:
     changed = (scope.add if args.action == "add" else scope.remove)(work, args.target)
     print({("add", True): "Добавлено", ("add", False): "Уже в списке",
            ("remove", True): "Убрано", ("remove", False): "Такой цели нет"}[args.action, changed])
-    if changed and scope.enforced() == work:
-        print("Контроль границ включён со старым списком. Обновить правила: altushka scope enforce")
+    if changed:
+        remind_enforce(work)
     return 0
 
 
@@ -128,11 +185,21 @@ def run_journal(args: argparse.Namespace) -> int:
         journal.append(work, "note", {"text": " ".join(args.text)})
     elif args.action == "add":
         journal.add_command(work, args.text, args.exit_code, args.started)
+    elif args.action == "seal":
+        print(f"Метка времени сохранена: {seal.create(work, args.tsa)}")
     else:
-        intact, message = journal.verify(work)
-        print(message)
-        return 0 if intact else 1
+        return verify_journal(work)
     return 0
+
+
+def verify_journal(work: Path) -> int:
+    """Проверяет цепочку, а если она цела — и метки времени."""
+    intact, message = journal.verify(work)
+    print(message)
+    seals = seal.check(work) if intact else []
+    for _, text in seals:
+        print(text)
+    return 0 if intact and all(ok for ok, _ in seals) else 1
 
 
 def dispatch(args: argparse.Namespace) -> int:
@@ -156,6 +223,8 @@ def dispatch(args: argparse.Namespace) -> int:
         return run_scope(args)
     if args.command == "journal":
         return run_journal(args)
+    if args.command == "trace":
+        return run_trace(args)
     if args.command == "report":
         return run_report(args)
     if args.command == "vpn":

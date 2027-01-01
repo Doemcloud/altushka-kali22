@@ -68,6 +68,11 @@ def test_sha256(tmp_path):
 
 # ---------- разделы ----------
 
+def test_multiline_note_stays_one_list_item(work):
+    journal.append(work, "note", {"text": "первая\n## не заголовок"})
+    assert "— первая ## не заголовок" in report.section_notes(journal.read(work))[2]
+
+
 def test_section_scope_lists_targets_and_events(work):
     scope.add(work, "10.10.20.0/24")
     scope.add(work, "portal.acme.example")

@@ -13,7 +13,7 @@ import yaml
 REQUIRED_PACKAGES = (
     "kali-desktop-kde", "calamares", "cryptsetup-initramfs", "grub-pc-bin", "grub-efi-amd64-bin",
     "efibootmgr", "ufw", "apparmor", "plymouth", "fastfetch", "kdialog",
-    "gocryptfs", "nftables", "zsh", "wireguard-tools",
+    "gocryptfs", "nftables", "zsh", "wireguard-tools", "openssl", "ca-certificates",
 )
 REBRAND = Path("config/variant-altushka/includes.chroot/usr/lib/altushka-kali/rebrand.py")
 WALLPAPER = "/usr/share/wallpapers/Altushka/contents/images/1920x1080.png"

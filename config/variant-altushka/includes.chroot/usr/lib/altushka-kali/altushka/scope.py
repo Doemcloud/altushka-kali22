@@ -3,9 +3,10 @@ import ipaddress
 import os
 import re
 import socket
+from datetime import datetime
 from pathlib import Path
 
-from . import journal, system
+from . import journal, system, window
 
 FILE = "scope.txt"
 TABLE = "altushka_scope"
@@ -114,8 +115,23 @@ def nft_set(name: str, version: int, items: list[str]) -> str:
     return f"    set {name} {{ type {family}; flags interval; auto-merge;{elements} }}\n"
 
 
-def ruleset(allowed: list[str], dns: list[str]) -> str:
-    """Правила nftables: исходящие соединения только к allowed, DNS — только к dns."""
+def window_chain(targets: list[str], hours: list[tuple[int, int]]) -> str:
+    """Цепочка, которая вне промежутков hours отклоняет всё к targets, в том числе уже открытые соединения."""
+    return (
+        nft_set("window4", 4, targets) + nft_set("window6", 6, targets)
+        + "    chain window {\n"
+        + "".join(f"        meta time {start}-{end} return\n" for start, end in hours)
+        + "        ip daddr @window4 counter reject with icmpx type admin-prohibited\n"
+        "        ip6 daddr @window6 counter reject with icmpx type admin-prohibited\n"
+        "    }\n"
+    )
+
+
+def ruleset(allowed: list[str], dns: list[str], limit: str = "") -> str:
+    """Правила nftables: исходящие соединения только к allowed, DNS — только к dns.
+
+    limit — цепочка окна работ (window_chain) или пустая строка, если времени работ нет.
+    """
     return (
         # Пустое объявление + delete: таблица заменяется атомарно, даже если её ещё не было.
         f"table inet {TABLE}\n"
@@ -123,10 +139,12 @@ def ruleset(allowed: list[str], dns: list[str]) -> str:
         f"table inet {TABLE} {{\n"
         + nft_set("allowed4", 4, allowed) + nft_set("allowed6", 6, allowed)
         + nft_set("dns4", 4, dns) + nft_set("dns6", 6, dns)
+        + limit
         + "    chain output {\n"
         "        type filter hook output priority filter; policy drop;\n"
         '        oifname "lo" accept\n'
-        "        ct state established,related accept\n"
+        + ("        jump window\n" if limit else "")
+        + "        ct state established,related accept\n"
         "        ip daddr @allowed4 accept\n"
         "        ip6 daddr @allowed6 accept\n"
         "        ip daddr @dns4 meta l4proto { tcp, udp } th dport 53 accept\n"
@@ -165,6 +183,8 @@ def enforce(work: Path) -> int:
             print(f"Внимание: {target} не разрешается в адрес и останется недоступен")
     if not allowed:
         raise system.AltushkaError("в границах нет ни одного адреса: сначала altushka scope add ЦЕЛЬ")
+    hours = window.load(work)
+    limit = window_chain(allowed, window.intervals(hours, datetime.now())) if hours else ""
     from . import vpn  # здесь, а не наверху: vpn сам импортирует scope
 
     tunnel = [address for address in vpn.servers() if address not in allowed]
@@ -172,14 +192,18 @@ def enforce(work: Path) -> int:
         print(f"Включён режим «только через VPN»: сервер VPN тоже разрешён ({', '.join(tunnel)})")
         allowed += tunnel
     dns = nameservers()
-    code = system.run(system.privileged(["nft", "-f", "-"]), stdin_text=ruleset(allowed, dns))
+    code = system.run(system.privileged(["nft", "-f", "-"]), stdin_text=ruleset(allowed, dns, limit))
     if code == 0:
         marker().write_text(str(work) + "\n")
         record = {"targets": targets, "resolved": resolved, "dns": dns}
         if tunnel:
             record["vpn"] = tunnel
+        if hours:
+            record["window"] = str(hours)
         journal.append(work, "scope-enforce", record)
         print(f"Контроль границ включён: исходящие соединения разрешены только к {len(targets)} целям проекта")
+        if hours:
+            print(window.describe(work))
     return code
 
 
@@ -190,7 +214,7 @@ def release() -> int:
     if code == 0 and work is not None:
         marker().unlink()
         if work.is_dir():
-            journal.append(work, "scope-release", {})
+            journal.try_append(work, "scope-release", {})
     if code == 0:
         print("Контроль границ снят")
     return code
@@ -201,4 +225,4 @@ def print_list(work: Path) -> None:
     for target in targets:
         print(target)
     state = "включён" if enforced() == work else "выключен"
-    print(f"\nЦелей: {len(targets)}. Контроль границ {state}.")
+    print(f"\nЦелей: {len(targets)}. Контроль границ {state}.\n{window.describe(work)}")

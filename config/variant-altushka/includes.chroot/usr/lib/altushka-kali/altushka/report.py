@@ -3,7 +3,7 @@ import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import journal, scope, system
+from . import journal, scope, seal, system, trace, window
 
 FOLDER = "reports"
 LOOT = "loot"
@@ -51,7 +51,10 @@ def sha256(file: Path) -> str:
 def section_scope(work: Path, entries: list[dict]) -> list[str]:
     lines = ["## Границы работ", ""]
     targets = scope.load(work)
+    hours = window.load(work)
     lines += [f"- {code(target)}" for target in targets] or ["Цели не заданы."]
+    if hours:
+        lines += ["", f"Окно работ: {hours} (время компьютера инженера)."]
     events = [e for e in entries if e["type"] in ("scope-enforce", "scope-release")]
     if events:
         lines += ["", "Контроль границ:", "", "| Время | Событие | Разрешённые адреса |", "|---|---|---|"]
@@ -72,7 +75,7 @@ def section_scope(work: Path, entries: list[dict]) -> list[str]:
 def section_notes(entries: list[dict]) -> list[str]:
     notes = [e for e in entries if e["type"] == "note"]
     lines = ["## Заметки", ""]
-    lines += [f"- **{when(e['time'])}** — {e['data']['text']}" for e in notes] or ["Заметок нет."]
+    lines += [f"- **{when(e['time'])}** — {' '.join(e['data']['text'].splitlines())}" for e in notes] or ["Заметок нет."]
     return lines + [""]
 
 
@@ -128,11 +131,31 @@ def section_loot(work: Path) -> list[str]:
     return lines + [""]
 
 
+def section_traces(entries: list[dict]) -> list[str]:
+    traces = trace.collect(entries)
+    lines = ["## Следы у заказчика", ""]
+    if not traces:
+        return lines + ["Не отмечались.", ""]
+    left = sum(item.state == trace.PENDING for item in traces)
+    lines += [f"Следов: {len(traces)}, не убрано: {left}.", "", "| № | Когда | Узел | Вид | Что | Состояние |",
+              "|---|---|---|---|---|---|"]
+    for item in traces:
+        state = f"**{item.state}**" if item.state == trace.PENDING else item.state
+        state += f": {cell(item.note)}" if item.note else ""
+        lines.append(f"| {item.number} | {when(item.time)} | {code(item.host)} | {trace.KINDS[item.kind]} | "
+                     f"{code(item.what)} | {state} |")
+    return lines + [""]
+
+
 def build(work: Path, generated: str) -> str:
     """Текст черновика в Markdown. Нарушенный журнал — повод разбираться, а не строить по нему отчёт."""
     intact, message = journal.verify(work)
     if not intact:
         raise system.AltushkaError(f"журнал нарушен ({message}); отчёт не составлен")
+    seals = seal.check(work)
+    broken = [text for ok, text in seals if not ok]
+    if broken:
+        raise system.AltushkaError(f"{broken[0]}; отчёт не составлен")
     entries = journal.read(work)
     period = f"{when(entries[0]['time'])} — {when(entries[-1]['time'])}" if entries else "журнал пуст"
     lines = [
@@ -145,8 +168,9 @@ def build(work: Path, generated: str) -> str:
         "> они есть и здесь.", "",
     ]
     lines += section_scope(work, entries) + section_notes(entries) + section_commands(entries)
-    lines += section_sessions(work, entries) + section_loot(work)
+    lines += section_traces(entries) + section_sessions(work, entries) + section_loot(work)
     lines += ["## Целостность журнала", "", message + ".", "",
+              *([f"- {text}" for _, text in seals] + [""] if seals else []),
               "Совпадение последнего хеша с ранее переданным заказчику подтверждает, что журнал до этой",
               "точки не переписывали. Проверка: `altushka journal verify`.", ""]
     return "\n".join(lines)

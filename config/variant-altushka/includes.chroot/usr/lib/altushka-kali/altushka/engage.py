@@ -5,7 +5,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import journal, scope, system
+from . import journal, scope, system, trace
 
 ENV_NAME = "ALTUSHKA_ENGAGEMENT"
 ENV_WORK = "ALTUSHKA_WORKSPACE"
@@ -74,7 +74,7 @@ def open_(name: str) -> int:
     code = system.run(["gocryptfs", "-q", str(vault(name)), str(mountpoint(name))])
     if code == 0:
         prepare(mountpoint(name))
-        journal.append(mountpoint(name), "open", {})
+        journal.try_append(mountpoint(name), "open", {})
         print(f"Проект «{name}» открыт: {mountpoint(name)}")
     return code
 
@@ -95,20 +95,35 @@ def create(name: str) -> int:
     return code
 
 
-def close(name: str) -> int:
-    """Закрывает проект; если для него включён контроль границ, сначала снимает его."""
+def close(name: str, final: bool = False) -> int:
+    """Закрывает проект; если для него включён контроль границ, сначала снимает его.
+
+    final — работы сданы: пока у заказчика есть неубранные следы, проект не закрывается.
+    """
     require(name)
     if not is_open(name):
         raise system.AltushkaError(f"проект «{name}» не открыт")
+    if os.environ.get(ENV_NAME) == name:
+        raise system.AltushkaError(f"вы в оболочке проекта «{name}»: сначала выйдите из неё (exit), затем закройте проект")
     work = mountpoint(name)
-    if scope.enforced() == work:
+    if final and trace.pending(work):
+        trace.print_list(work)
+        raise system.AltushkaError("у заказчика остались следы: уберите их (altushka trace clean НОМЕР) "
+                                   "или отметьте согласованные (altushka trace keep НОМЕР ПРИЧИНА)")
+    guarded = scope.enforced() == work
+    if guarded:
         code = scope.release()
         if code != 0:
             return code
-    journal.append(work, "close", {})
+    journal.try_append(work, "close", {"final": True} if final else {})
     code = system.run(["fusermount", "-u", str(work)])
     if code == 0:
         print(f"Проект «{name}» закрыт, данные зашифрованы")
+    else:
+        journal.try_append(work, "close-failed", {"exit": code})
+        print(f"Проект «{name}» остался открыт: выйдите из его оболочки и закройте программы с его файлами")
+        if guarded:
+            print("Контроль границ уже снят. Если продолжаете работать: altushka scope enforce")
     return code
 
 
@@ -126,12 +141,12 @@ def shell(name: str) -> int:
     work = mountpoint(name)
     recording = work / "sessions" / (datetime.now().strftime("%Y%m%d-%H%M%S") + ".log")
     env = {**os.environ, ENV_NAME: name, ENV_WORK: str(work), "ZDOTDIR": ZDOTDIR}
-    journal.append(work, "session-start", {"recording": recording.name})
+    journal.try_append(work, "session-start", {"recording": recording.name})
     code = system.run(["script", "-q", "-f", str(recording), "-c", "zsh"], env=env, cwd=work)
     end = {"recording": recording.name, "exit": code}
     if recording.is_file():
         end["sha256"] = sha256(recording)
-    journal.append(work, "session-end", end)
+    journal.try_append(work, "session-end", end)
     return code
 
 

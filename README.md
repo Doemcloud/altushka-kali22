@@ -9,7 +9,7 @@
 **Установка:** образы в разделе Releases, инструкция — [docs/INSTALL.md](docs/INSTALL.md)
 
 **Документация:** [docs/](docs/README.md) · [проекты](docs/ENGAGEMENTS.md) · [границы работ](docs/SCOPE-GUARD.md) ·
-[журнал](docs/JOURNAL.md) · [отчёт](docs/REPORT.md) · [VPN](docs/VPN-LOCK.md) · [doctor](docs/DOCTOR.md) · [команды](docs/CLI.md) · [проверка образа](docs/TESTING.md)
+[журнал](docs/JOURNAL.md) · [следы](docs/TRACE.md) · [отчёт](docs/REPORT.md) · [VPN](docs/VPN-LOCK.md) · [doctor](docs/DOCTOR.md) · [команды](docs/CLI.md) · [проверка образа](docs/TESTING.md)
 
 ## Чем отличается от Kali
 
@@ -17,7 +17,10 @@
 |---|---|---|
 | Данные заказчиков | Общий домашний каталог | Отдельное зашифрованное хранилище на проект: `altushka engage` |
 | Границы работ | На совести инженера | Файрвол не выпускает трафик мимо согласованных целей: `altushka scope enforce` |
+| Часы работ | Помнить самому | Вне согласованного окна файрвол закрывает цели: `altushka scope window` |
 | Что делалось | История оболочки | Журнал с цепочкой хешей и записи сеансов: `altushka journal` |
+| Доказать, что журнал не переписан | Нечем | Метка времени постороннего сервера: `altushka journal seal` |
+| Что осталось у заказчика | По памяти | Список следов; с неубранными проект не сдать: `altushka trace` |
 | Отчёт | Вручную | Черновик из журнала одной командой: `altushka report` |
 | Упал VPN | Трафик идёт напрямую | Трафик останавливается: `altushka vpn lock` |
 | Входящие соединения | Открыты | Закрыты; порт под листенер — `altushka port open` |
@@ -34,6 +37,8 @@ $ altushka engage new acme && altushka engage shell acme
 
 ![Контроль границ работ](docs/images/example-scope.png)
 
+![Следы у заказчика](docs/images/example-trace.png)
+
 ## Возможности
 
 | Что | Как |
@@ -41,7 +46,10 @@ $ altushka engage new acme && altushka engage shell acme
 | Установка на диск | Calamares с брендингом Altushka-kali; шифрование LUKS отмечено по умолчанию. Запуск: значок «Установить Altushka-kali», окно приветствия или `altushka install` |
 | Проекты заказчиков | `altushka engage new / open / shell / close / list`: хранилище gocryptfs на проект, оболочка с записью сеанса |
 | Контроль границ работ | `altushka scope add / check / enforce / release`: исходящий трафик только к целям проекта (nftables) |
+| Окно работ | `altushka scope window 22:00-06:00 пн-пт`: вне этих часов цели закрыты, в том числе для открытых соединений |
 | Журнал действий | `altushka journal show / note / verify`: команды с кодами выхода, цепочка хешей SHA-256 |
+| Метки времени | `altushka journal seal`: подпись RFC 3161; `verify` находит переписанный или укороченный журнал |
+| Следы у заказчика | `altushka trace add / list / clean / keep`, сдача проекта — `altushka engage close ИМЯ --final` |
 | Только через VPN | `altushka vpn lock / unlock / status`: упал туннель — трафик не уходит в открытую сеть (nftables) |
 | Черновик отчёта | `altushka report`: границы работ, заметки, хронология команд, проверка записей сеансов, находки с SHA-256 |
 | Профили инструментов | `altushka profile list / show / install / remove`: pentest, web, wireless, reverse, dfir, blue, cloud, report (метапакеты `kali-tools-*`) |
@@ -118,7 +126,7 @@ tests/                 pytest
 ```
 
 После правки SVG: `python3 tools/render_assets.py`. Тесты: `python3 -m pytest tests` (они же запускаются в GitHub Actions на каждый push).
-Новая версия: `python3 tools/set_version.py 0.2` и запись в `CHANGELOG.md`.
+Новая версия: `python3 tools/set_version.py 0.4` и запись в `CHANGELOG.md`.
 
 ## Как применяется тема
 
@@ -138,8 +146,9 @@ tests/                 pytest
 
 ## Что ещё не проверено
 
-Проект собран и протестирован без реальной сборки ISO. Полный список проверки — в `docs/TESTING.md`; главное:
+Образ собирается и загружается в виртуальной машине, команды проверены автотестами. Вручную ещё не
+подтверждено (полный список — в `docs/TESTING.md`):
 
 * установку Calamares в BIOS и UEFI, с шифрованием и без (Secure Boot должен быть выключен);
-* проекты, контроль границ и журнал в собранном образе (раздел в `docs/TESTING.md`);
+* проекты, контроль границ, окно работ, метки времени и журнал в собранном образе (раздел в `docs/TESTING.md`);
 * снятие галочки шифрования: в части версий Calamares с `preCheckEncryption` её нельзя снять без ручной разметки.

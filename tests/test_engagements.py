@@ -1,4 +1,5 @@
 """Проекты заказчиков: журнал, границы работ, хранилища, команды CLI."""
+import concurrent.futures
 import json
 import os
 import shutil
@@ -282,11 +283,11 @@ for ip in ("10.9.0.5", "10.9.0.6", "127.0.0.1"):
 
 @pytest.mark.skipif(shutil.which("ip") is None, reason="нет iproute2")
 def test_rules_block_out_of_scope_traffic_in_kernel(tmp_path):
-    """Настоящие пакеты: к цели из границ уходят (и теряются в dummy-интерфейсе), мимо границ — отклоняются сразу."""
+    """Настоящие пакеты: к цели из границ уходят (и теряются в пустом мосту), мимо границ — отклоняются сразу."""
     probe = tmp_path / "probe.py"
     probe.write_text(TRAFFIC_PROBE)
     os.chmod(tmp_path, 0o755)
-    script = ("ip link set lo up; ip link add d0 type dummy; ip addr add 10.9.0.1/24 dev d0; ip link set d0 up; "
+    script = ("ip link set lo up; ip link add d0 type bridge; ip addr add 10.9.0.1/24 dev d0; ip link set d0 up; "
               "ip neigh add 10.9.0.5 lladdr 02:00:00:00:00:05 dev d0; ip neigh add 10.9.0.6 lladdr 02:00:00:00:00:06 dev d0; "
               f"nft -f -; {sys.executable} {probe}")
     result = in_netns(script, scope.ruleset(["10.9.0.5"], []))
@@ -378,7 +379,8 @@ def test_release_failure_keeps_marker_and_closed_project_is_not_journaled(work, 
 def test_print_list(work, capsys):
     scope.add(work, "10.0.0.5")
     scope.print_list(work)
-    assert capsys.readouterr().out == "10.0.0.5\n\nЦелей: 1. Контроль границ выключен.\n"
+    assert capsys.readouterr().out == ("10.0.0.5\n\nЦелей: 1. Контроль границ выключен.\n"
+                                      "Окно работ: без ограничений\n")
     scope.marker().write_text(str(work) + "\n")
     scope.print_list(work)
     assert "Контроль границ включён." in capsys.readouterr().out
@@ -494,6 +496,56 @@ def test_close_stops_when_scope_release_fails_and_requires_open(work, stubs, env
     env.clear()
     with pytest.raises(system.AltushkaError, match="не открыт"):
         engage.close("acme")
+
+
+def test_close_failure_is_journaled_and_explained(work, stubs, capsys):
+    stubs("fusermount", exit_code=1)
+    assert engage.close("acme") == 1
+    assert [e["type"] for e in journal.read(work)] == ["close", "close-failed"]
+    assert "остался открыт" in capsys.readouterr().out
+
+
+def test_close_from_project_shell_keeps_scope_guard(work, stubs, monkeypatch):
+    """Из оболочки проекта закрыть его нельзя — значит, и файрвол границ снимать нельзя."""
+    stubs("fusermount")
+    nft_stub(stubs)
+    scope.marker().write_text(f"{work}\n")
+    monkeypatch.setenv(engage.ENV_NAME, "acme")
+    with pytest.raises(system.AltushkaError, match="сначала выйдите"):
+        engage.close("acme")
+    assert scope.enforced() == work and stubs.calls() == [] and journal.read(work) == []
+
+
+def test_failed_close_warns_that_guard_is_off(work, stubs, capsys):
+    stubs("fusermount", exit_code=1)
+    nft_stub(stubs)
+    scope.marker().write_text(f"{work}\n")
+    assert engage.close("acme") == 1
+    assert "Контроль границ уже снят" in capsys.readouterr().out
+
+
+def test_summary_is_one_line():
+    command = {"type": "command", "data": {"exit": 0, "command": "echo 'a\nb'"}}
+    assert journal.summary(command) == "[0] echo 'a⏎b'"
+    assert journal.summary({"type": "note", "data": {"text": "a\nb"}}) == "a⏎b"
+
+
+def test_parallel_appends_keep_chain(tmp_path):
+    with concurrent.futures.ProcessPoolExecutor(8) as pool:
+        list(pool.map(journal.append, [tmp_path] * 40, ["note"] * 40, [{"text": "x"}] * 40))
+    assert journal.verify(tmp_path)[1].startswith("записей: 40, цепочка цела")
+
+
+def test_damaged_journal_does_not_block_closing(work, stubs, capsys):
+    stubs("fusermount")
+    (work / journal.FILE).write_text('{"n": 1, "обрыв')
+    with pytest.raises(system.AltushkaError, match="журнал повреждён"):
+        journal.append(work, "note", {"text": "x"})
+    with pytest.raises(system.AltushkaError, match="журнал повреждён"):
+        journal.read(work)
+    assert engage.close("acme") == 0
+    assert "событие «close» не записано" in capsys.readouterr().out
+    assert stubs.calls() == [f"fusermount -u {work}"]
 
 
 def test_sha256(tmp_path):

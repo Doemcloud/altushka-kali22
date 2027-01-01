@@ -99,8 +99,8 @@ for ip in __TARGETS__:
     print(ip, "passed" if kind == "TimeoutError" else "rejected" if time.time() - t < 1 else "slow-" + kind)
 """
 NETWORK = ("ip link set lo up; "
-           "ip link add d0 type dummy; ip addr add 10.9.0.1/24 dev d0; ip link set d0 up; "
-           "ip link add tun0 type dummy; ip addr add 10.8.0.2/24 dev tun0; ip link set tun0 up; "
+           "ip link add d0 type bridge; ip addr add 10.9.0.1/24 dev d0; ip link set d0 up; "
+           "ip link add tun0 type bridge; ip addr add 10.8.0.2/24 dev tun0; ip link set tun0 up; "
            "ip route add 203.0.113.0/24 dev d0; "
            "for n in 5 6; do ip neigh add 10.9.0.$n lladdr 02:00:00:00:00:0$n dev d0; done; "
            "ip neigh add 203.0.113.9 lladdr 02:00:00:00:00:09 dev d0; "

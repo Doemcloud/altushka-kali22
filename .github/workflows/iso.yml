@@ -69,6 +69,10 @@ jobs:
           sudo chroot /mnt/rootfs /usr/bin/altushka profile list | tee -a check.log
           sudo chroot /mnt/rootfs /usr/bin/altushka engage list | tee -a check.log
           sudo chroot /mnt/rootfs /usr/bin/altushka scope --help | tee -a check.log
+          sudo chroot /mnt/rootfs /usr/bin/altushka scope window --help | tee -a check.log
+          sudo chroot /mnt/rootfs /usr/bin/altushka trace --help | tee -a check.log
+          sudo chroot /mnt/rootfs /usr/bin/altushka journal seal --help | tee -a check.log
+          sudo chroot /mnt/rootfs openssl version | tee -a check.log
           sudo chroot /mnt/rootfs sh -c 'gocryptfs -version; nft --version; zsh --version' | tee -a check.log
 
       - name: Boot the ISO in QEMU

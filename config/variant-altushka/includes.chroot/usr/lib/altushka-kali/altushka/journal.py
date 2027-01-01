@@ -5,6 +5,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import system
+
 FILE = "journal.jsonl"
 GENESIS = "0" * 64
 SUMMARY_WIDTH = 72  # служебные записи в `journal show` обрезаются; целиком они лежат в файле
@@ -21,11 +23,18 @@ def digest(entry: dict) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def parse(line: str) -> dict:
+    try:
+        return json.loads(line)
+    except ValueError:
+        raise system.AltushkaError("журнал повреждён, есть нечитаемая запись: altushka journal verify") from None
+
+
 def read(work: Path) -> list[dict]:
     file = work / FILE
     if not file.is_file():
         return []
-    return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [parse(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def append(work: Path, kind: str, data: dict) -> dict:
@@ -34,11 +43,19 @@ def append(work: Path, kind: str, data: dict) -> dict:
         fcntl.flock(file, fcntl.LOCK_EX)
         file.seek(0)
         lines = [line for line in file.read().splitlines() if line.strip()]
-        last = json.loads(lines[-1]) if lines else {"n": 0, "hash": GENESIS}
+        last = parse(lines[-1]) if lines else {"n": 0, "hash": GENESIS}
         entry = {"n": last["n"] + 1, "time": now(), "type": kind, "data": data, "prev": last["hash"]}
         entry["hash"] = digest(entry)
         file.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return entry
+
+
+def try_append(work: Path, kind: str, data: dict) -> None:
+    """Запись о служебном событии: повреждённый журнал не должен мешать закрыть проект или снять правила."""
+    try:
+        append(work, kind, data)
+    except system.AltushkaError as error:
+        print(f"Внимание: событие «{kind}» не записано — {error}")
 
 
 def add_command(work: Path, command: str, exit_code: int, started: int | None) -> dict:
@@ -68,11 +85,12 @@ def verify(work: Path) -> tuple[bool, str]:
 
 
 def summary(entry: dict) -> str:
+    """Содержимое записи одной строкой: переводы строк показываются как «⏎»."""
     data = entry["data"]
     if entry["type"] == "command":
-        return f"[{data['exit']}] {data['command']}"
+        return f"[{data['exit']}] {'⏎'.join(data['command'].splitlines())}"
     if entry["type"] == "note":
-        return data["text"]
+        return "⏎".join(data["text"].splitlines())
     text = json.dumps(data, ensure_ascii=False) if data else ""
     return text if len(text) <= SUMMARY_WIDTH else text[:SUMMARY_WIDTH - 1] + "…"
 

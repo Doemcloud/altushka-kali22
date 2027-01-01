@@ -12,10 +12,10 @@ navigation: widget
 strings:
   productName: Altushka-kali
   shortProductName: Altushka
-  version: "0.2"
-  shortVersion: "0.2"
-  versionedName: Altushka-kali 0.2
-  shortVersionedName: Altushka 0.2
+  version: "0.3"
+  shortVersion: "0.3"
+  versionedName: Altushka-kali 0.3
+  shortVersionedName: Altushka 0.3
   bootloaderEntryName: Altushka-kali
   productUrl: https://www.kali.org/
   supportUrl: https://www.kali.org/docs/
